@@ -31,6 +31,7 @@ type command struct {
 }
 
 var commands = map[string]command{
+	"run":      {"project label check-label task timeout pass-env artifact", true, true, run},
 	"discover": {"root project", false, false, discover},
 	"project":  {"root name", true, false, register},
 }
