@@ -64,7 +64,18 @@ func ownership(ctx context.Context, q reader) (bool, error) {
 	if id == applicationID {
 		return true, nil
 	}
+	// BEGIN IMMEDIATE can reserve page one even on a zero-byte database.
+	if _, locked := q.(*sql.Tx); locked && id == 0 && pages == 1 {
+		var entries int
+		if e := q.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_schema").Scan(&entries); e != nil {
+			return false, e
+		}
+		if entries == 0 {
+			return false, nil
+		}
+	}
 	if id != 0 || pages != 0 {
+
 		return false, incompatible
 	}
 	return false, nil

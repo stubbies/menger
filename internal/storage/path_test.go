@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -9,7 +10,7 @@ import (
 func must(t testing.TB, e error) {
 	t.Helper()
 	if e != nil {
-		t.Fatal(e)
+		t.Fatal(e, errors.Unwrap(e))
 	}
 }
 func TestPaths(t *testing.T) {
@@ -22,7 +23,7 @@ func TestPaths(t *testing.T) {
 	dir, e := StateDir(home)
 	must(t, e)
 	if _, e = os.Stat(dir); !os.IsNotExist(e) {
-		t.Fatal(e)
+		t.Fatal(e, errors.Unwrap(e))
 	}
 	p, e := prepare(home)
 	must(t, e)
@@ -54,6 +55,6 @@ func TestRedirect(t *testing.T) {
 		}
 	}
 	if b, e := os.ReadFile(target); e != nil || string(b) != "sentinel" {
-		t.Fatal(e)
+		t.Fatal(e, errors.Unwrap(e))
 	}
 }
