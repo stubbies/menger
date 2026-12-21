@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "project_id": "example",
+  "study_id": "sample",
+  "benchmark": {
+    "id": "uppercase",
+    "version": "1.0.0",
+    "sha256": "1166f90e64eb28fecf978c6d2626426ffe687f0375a7e12bd71980233ab1c426"
+  },
+  "dataset": {
+    "id": "words",
+    "version": "1.0.0",
+    "sha256": "7a09be967c7ca31de0620cb4245d5c7f65a27bfcbe21eca8a014eabe5bf789d9"
+  },
+  "reference": {
+    "id": "reference",
+    "version": "1.0.0",
+    "sha256": "52367a6622b19f08825e915fad80c542ad4f4c34dbcebad9f5007994b3e39208"
+  },
+  "candidate": {
+    "id": "candidate",
+    "version": "1.0.0",
+    "sha256": "dda18a0e21ae47c53b4309434cbc02ae8bf764fa83a6defbb719431242722aa7"
+  },
+  "configuration": {
+    "id": "configuration",
+    "version": "1.0.0",
+    "sha256": "b7d64a9221007dfd5390f7df6cd5b8f3ea4f82faa1237141e35ebf161f5511a1"
+  },
+  "environment": {
+    "id": "environment",
+    "version": "1.0.0",
+    "sha256": "ba5285161ba6eed0085fb13784ce5c92f70ebc268b94fd66aa1d68a32884204d"
+  },
+  "pricing": {
+    "id": "pricing",
+    "version": "1.0.0",
+    "sha256": "1e2ea6d9b72e685b53e26f41837abfc797c38cb6a7ad7b750ed3cac269fcc062"
+  },
+  "evaluators": [
+    {
+      "id": "exact",
+      "version": "1.0.0",
+      "sha256": "fa79d4746c21cd960a17b92db8976ddef95a7e20b590721f8e0fa7847a05e486"
+    }
+  ],
+  "trials": [
+    {
+      "id": "trial-1",
+      "arm": "candidate",
+      "case_id": "word",
+      "repetition": 1,
+      "warmup": false,
+      "attempts": [
+        {
+          "id": "attempt-1",
+          "status": "completed",
+          "started_at": "2026-01-01T10:00:00Z",
+          "ended_at": "2026-01-01T10:00:01Z",
+          "artifact": {
+            "id": "result",
+            "sha256": "3b09aeb6f5f5336beb205d7f720371bc927cd46c21922e334d47ba264acb5ba4",
+            "size_bytes": 6
+          },
+          "checks": [
+            {
+              "evaluator": {
+                "id": "exact",
+                "version": "1.0.0",
+                "sha256": "fa79d4746c21cd960a17b92db8976ddef95a7e20b590721f8e0fa7847a05e486"
+              },
+              "verdict": "pass",
+              "artifact_sha256": "3b09aeb6f5f5336beb205d7f720371bc927cd46c21922e334d47ba264acb5ba4",
+              "duration_ns": 0
+            }
+          ],
+          "measurements": {
+            "execution_ns": 0,
+            "end_to_end_ns": 1250000,
+            "input_tokens": 0,
+            "charges": [
+              {
+                "category": "estimated",
+                "currency": "USD",
+                "micros": 0
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

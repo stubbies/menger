@@ -1,0 +1,25 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"Benchmark dataset manifest v1",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","id","version","cases"],
+  "properties":{
+    "schema_version":{"const":1},
+    "id":{"$ref":"benchmark-common.json#/$defs/id"},
+    "version":{"$ref":"benchmark-common.json#/$defs/version","maxLength":128},
+    "cases":{
+      "type":"array","minItems":1,"maxItems":4096,
+      "items":{
+        "type":"object","additionalProperties":false,
+        "required":["id","stratum","split","input_sha256","answer_sha256"],
+        "properties":{
+          "id":{"$ref":"benchmark-common.json#/$defs/id"},
+          "stratum":{"$ref":"benchmark-common.json#/$defs/id"},
+          "split":{"$ref":"benchmark-common.json#/$defs/split"},
+          "input_sha256":{"$ref":"benchmark-common.json#/$defs/digest"},
+          "answer_sha256":{"$ref":"benchmark-common.json#/$defs/digest"}
+        }
+      }
+    }
+  }
+}

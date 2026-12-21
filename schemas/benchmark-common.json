@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "id": {"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"},
+    "digest": {"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "version": {"$ref":"component.json#/properties/version"},
+    "pin": {
+      "type":"object", "additionalProperties":false,
+      "required":["id","version","sha256"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},
+        "version":{"$ref":"#/$defs/version","maxLength":128},
+        "sha256":{"$ref":"#/$defs/digest"}
+      }
+    },
+    "split":{"enum":["development","holdout"]},
+    "nonnegative":{"type":"integer","minimum":0,"maximum":9223372036854775807},
+    "timestamp":{"type":"string","format":"date-time","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?Z$"}
+  }
+}

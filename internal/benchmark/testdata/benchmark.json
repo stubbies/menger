@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "project_id": "example",
+  "id": "uppercase",
+  "version": "1.0.0",
+  "reference": {
+    "id": "reference",
+    "version": "1.0.0",
+    "sha256": "52367a6622b19f08825e915fad80c542ad4f4c34dbcebad9f5007994b3e39208"
+  },
+  "candidate": {
+    "id": "candidate",
+    "version": "1.0.0",
+    "sha256": "dda18a0e21ae47c53b4309434cbc02ae8bf764fa83a6defbb719431242722aa7"
+  },
+  "dataset": {
+    "id": "words",
+    "version": "1.0.0",
+    "sha256": "7a09be967c7ca31de0620cb4245d5c7f65a27bfcbe21eca8a014eabe5bf789d9"
+  },
+  "evaluators": [
+    {
+      "id": "exact",
+      "version": "1.0.0",
+      "sha256": "fa79d4746c21cd960a17b92db8976ddef95a7e20b590721f8e0fa7847a05e486"
+    }
+  ],
+  "schedule": {
+    "split": "development",
+    "seed": 42,
+    "repetitions": 3,
+    "warmups": 1
+  },
+  "limits": {
+    "max_trials": 16,
+    "timeout_ms": 1000,
+    "output_bytes": 4096
+  },
+  "required_metrics": [
+    "correctness",
+    "reliability",
+    "cost",
+    "latency"
+  ],
+  "margins": {
+    "reliability_bps": 0,
+    "cost_micros": 0,
+    "latency_ns": 1000000
+  }
+}

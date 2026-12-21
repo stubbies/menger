@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Benchmark definition v1",
+  "type":"object", "additionalProperties":false,
+  "required":["schema_version","project_id","id","version","reference","candidate","dataset","evaluators","schedule","limits","required_metrics","margins"],
+  "properties":{
+    "schema_version":{"const":1},
+    "project_id":{"$ref":"benchmark-common.json#/$defs/id"},
+    "id":{"$ref":"benchmark-common.json#/$defs/id"},
+    "version":{"$ref":"benchmark-common.json#/$defs/version","maxLength":128},
+    "reference":{"$ref":"benchmark-common.json#/$defs/pin"},
+    "candidate":{"$ref":"benchmark-common.json#/$defs/pin"},
+    "dataset":{"$ref":"benchmark-common.json#/$defs/pin"},
+    "evaluators":{"type":"array","minItems":1,"maxItems":16,"uniqueItems":true,"items":{"$ref":"benchmark-common.json#/$defs/pin"}},
+    "schedule":{
+      "type":"object","additionalProperties":false,
+      "required":["split","seed","repetitions","warmups"],
+      "properties":{
+        "split":{"$ref":"benchmark-common.json#/$defs/split"},
+        "seed":{"$ref":"benchmark-common.json#/$defs/nonnegative"},
+        "repetitions":{"type":"integer","minimum":1,"maximum":1000000},
+        "warmups":{"type":"integer","minimum":0,"maximum":1000000}
+      }
+    },
+    "limits":{
+      "type":"object","additionalProperties":false,
+      "required":["max_trials","timeout_ms","output_bytes"],
+      "properties":{
+        "max_trials":{"type":"integer","minimum":1,"maximum":1000000},
+        "timeout_ms":{"type":"integer","minimum":1,"maximum":86400000},
+        "output_bytes":{"type":"integer","minimum":1,"maximum":16777216}
+      }
+    },
+    "required_metrics":{
+      "type":"array","minItems":1,"maxItems":4,"uniqueItems":true,
+      "contains":{"const":"correctness"},
+      "items":{"enum":["correctness","reliability","cost","latency"]}
+    },
+    "margins":{
+      "type":"object","additionalProperties":false,
+      "required":["reliability_bps","cost_micros","latency_ns"],
+      "properties":{
+        "reliability_bps":{"type":"integer","minimum":0,"maximum":10000},
+        "cost_micros":{"$ref":"benchmark-common.json#/$defs/nonnegative"},
+        "latency_ns":{"$ref":"benchmark-common.json#/$defs/nonnegative"}
+      }
+    }
+  }
+}
