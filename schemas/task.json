@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "project_id",
+    "objective",
+    "success_condition"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "objective": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "success_condition": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}
