@@ -14,8 +14,11 @@ import (
 //go:embed 001.sql
 var bootstrap string
 
+var scripts = []string{bootstrap}
+
+func Revision() int { return len(scripts) }
 func Migrate(ctx context.Context, db *sql.DB) (int, error) {
-	n, e := migrate(ctx, db, []string{bootstrap})
+	n, e := migrate(ctx, db, scripts)
 	if e != nil {
 		return n, d.New(d.Storage, e)
 	}
@@ -23,10 +26,17 @@ func Migrate(ctx context.Context, db *sql.DB) (int, error) {
 }
 
 func migrate(ctx context.Context, db *sql.DB, scripts []string) (int, error) {
+	hashes := checksums(scripts)
+	return apply(ctx, db, scripts, hashes)
+}
+func checksums(scripts []string) []string {
 	hashes := make([]string, len(scripts))
 	for i, s := range scripts {
 		hashes[i] = fmt.Sprintf("%x", sha256.Sum256([]byte(s)))
 	}
+	return hashes
+}
+func apply(ctx context.Context, db *sql.DB, scripts, hashes []string) (int, error) {
 	for {
 		n, done, e := advance(ctx, db, scripts, hashes)
 		if e != nil || done {
@@ -73,7 +83,9 @@ func advance(ctx context.Context, db *sql.DB, scripts, hashes []string) (int, bo
 	return n + 1, n+1 == len(scripts), nil
 }
 
-func history(ctx context.Context, tx *sql.Tx, hashes []string) (int, error) {
+func history(ctx context.Context, tx interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}, hashes []string) (int, error) {
 	rows, e := tx.QueryContext(ctx, "SELECT revision,checksum FROM schema_migrations ORDER BY revision")
 	if e != nil {
 		return 0, e

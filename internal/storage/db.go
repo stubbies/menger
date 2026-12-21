@@ -15,14 +15,38 @@ const applicationID = 0x4d4e4752 // MNGR
 var incompatible = errors.New("incompatible database")
 
 func Open(ctx context.Context, home string) (*sql.DB, error) {
-	path, e := prepare(home)
+	return connect(ctx, home, true, false)
+}
+
+// Existing validates all revisions without creating state or applying upgrades.
+func Existing(ctx context.Context, home string, readOnly bool) (*sql.DB, error) {
+	db, e := connect(ctx, home, false, readOnly)
+	if e != nil {
+		return nil, e
+	}
+	hashes := checksums(scripts)
+	n, e := history(ctx, db, hashes)
+	if e != nil || n != len(hashes) {
+		db.Close()
+		return nil, d.New(d.Storage, incompatible)
+	}
+	return db, nil
+}
+func connect(ctx context.Context, home string, create, readOnly bool) (*sql.DB, error) {
+	path, e := resolve(home, create)
 	if e != nil {
 		return nil, d.New(d.Permission, e)
 	}
-	if e = secureFiles(path); e != nil {
+	if e = secureFiles(path, create); e != nil {
 		return nil, d.New(d.Permission, e)
 	}
-	uri := url.URL{Scheme: "file", Path: path, RawQuery: "mode=rw&_pragma=busy_timeout(2000)&_pragma=foreign_keys(1)&_txlock=immediate"}
+	mode := "rw"
+	lock := "immediate"
+	if readOnly {
+		mode = "ro"
+		lock = "deferred"
+	}
+	uri := url.URL{Scheme: "file", Path: path, RawQuery: "mode=" + mode + "&_pragma=busy_timeout(2000)&_pragma=foreign_keys(1)&_txlock=" + lock}
 	db, e := sql.Open("sqlite", uri.String())
 	if e != nil {
 		return nil, d.New(d.Storage, e)
@@ -35,11 +59,14 @@ func Open(ctx context.Context, home string) (*sql.DB, error) {
 	return db, nil
 }
 
-func secureFiles(path string) error {
+func secureFiles(path string, create bool) error {
 	for _, suffix := range []string{"-journal", "-wal", "-shm"} {
 		if e := checkFile(path + suffix); e != nil && !os.IsNotExist(e) {
 			return e
 		}
+	}
+	if !create {
+		return checkFile(path)
 	}
 	f, e := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0600)
 	if e == nil {
