@@ -38,3 +38,11 @@ func inspect(r request) error {
 func reconcile(r request) error {
 	return ledger.Reconcile(r.ctx, r.db, r.flags["project"], r.flags["run"])
 }
+
+func purge(r request) error {
+	counts, e := ledger.Purge(r.ctx, r.db, r.flags["project"], r.flags["confirm"])
+	if e != nil {
+		return e
+	}
+	return json.NewEncoder(r.out).Encode(counts)
+}
