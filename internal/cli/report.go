@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"github.com/stubbies/menger/internal/ledger"
 	"github.com/stubbies/menger/internal/report"
 	"time"
 )
@@ -31,4 +32,12 @@ func usageReport(r request) error {
 		return v.Print(r.out)
 	}
 	return usage
+}
+
+func export(r request) error {
+	if r.flags["project"] == "" || r.flags["format"] != "jsonl" {
+		return usage
+	}
+	enc := json.NewEncoder(r.out)
+	return ledger.Facts(r.ctx, r.db, r.flags["project"], "", "", func(f ledger.Fact) error { return enc.Encode(f) })
 }
