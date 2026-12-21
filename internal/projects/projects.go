@@ -45,3 +45,36 @@ func Register(ctx context.Context, db *sql.DB, root, name string) (string, error
 func Label(s string) bool {
 	return len(s) <= 128 && strings.TrimSpace(s) != "" && !strings.ContainsAny(s, "\x00\r\n")
 }
+
+// Discover never traverses descendants or reads workspace files.
+func Discover(ctx context.Context, db *sql.DB, root, expected string) (string, error) {
+	p, e := canonical(root)
+	if e != nil {
+		return "", Invalid
+	}
+	for p != "/" {
+		var id string
+		e = db.QueryRowContext(ctx, "SELECT id FROM projects WHERE root=?", p).Scan(&id)
+		if e == nil {
+			if expected != "" && id != expected {
+				return "", Invalid
+			}
+			return id, nil
+		}
+		if !errors.Is(e, sql.ErrNoRows) {
+			return "", e
+		}
+		p = filepath.Dir(p)
+	}
+	return "", Invalid
+}
+func Workspace(ctx context.Context, db *sql.DB, id string) (string, error) {
+	var root string
+	if e := db.QueryRowContext(ctx, "SELECT root FROM projects WHERE id=?", id).Scan(&root); e != nil {
+		return "", e
+	}
+	if p, e := canonical(root); e != nil || p != root {
+		return "", Invalid
+	}
+	return root, nil
+}

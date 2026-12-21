@@ -31,7 +31,8 @@ type command struct {
 }
 
 var commands = map[string]command{
-	"project": {"root name", true, false, register},
+	"discover": {"root project", false, false, discover},
+	"project":  {"root name", true, false, register},
 }
 var usage = d.New(d.Usage, nil)
 
@@ -90,6 +91,13 @@ func execute(spec command, args []string, out, diag io.Writer) int {
 }
 func register(r request) error {
 	id, e := projects.Register(r.ctx, r.db, r.flags["root"], r.flags["name"])
+	if e == nil {
+		_, e = fmt.Fprintln(r.out, id)
+	}
+	return e
+}
+func discover(r request) error {
+	id, e := projects.Discover(r.ctx, r.db, r.flags["root"], r.flags["project"])
 	if e == nil {
 		_, e = fmt.Fprintln(r.out, id)
 	}
