@@ -17,7 +17,10 @@ var bootstrap string
 //go:embed 002.sql
 var projectsSQL string
 
-var scripts = []string{bootstrap, projectsSQL}
+//go:embed 003.sql
+var ledgerSQL string
+
+var scripts = []string{bootstrap, projectsSQL, ledgerSQL}
 
 func Revision() int { return len(scripts) }
 func Migrate(ctx context.Context, db *sql.DB) (int, error) {
