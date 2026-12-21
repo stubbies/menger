@@ -31,6 +31,7 @@ type command struct {
 }
 
 var commands = map[string]command{
+	"inspect": {"project run", false, false, inspect}, "history": {"project after limit", false, false, history}, "reconcile": {"project run", true, false, reconcile},
 	"verify":   {"project run verifier timeout pass-env artifact", true, true, verify},
 	"run":      {"project label check-label task timeout pass-env artifact", true, true, run},
 	"discover": {"root project", false, false, discover},
