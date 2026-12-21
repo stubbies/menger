@@ -2,11 +2,13 @@ package execution
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestHelper(t *testing.T) {
@@ -33,5 +35,24 @@ func TestRun(t *testing.T) {
 		if Run(t.Context(), r).Status != "start_failed" {
 			t.Fatal(args)
 		}
+	}
+}
+func TestCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	r := Request{Dir: t.TempDir(), Args: []string{"/bin/sh", "-c", "trap '' TERM; sleep 40 & wait"}, Timeout: 150 * time.Millisecond}
+	if Run(ctx, r).Status != "cancelled" {
+		t.Fatal("cancel")
+	}
+	start := time.Now()
+	if o := Run(t.Context(), r); o.Status != "timed_out" || time.Since(start) > 5*time.Second {
+		t.Fatal(o)
+	}
+	r.Args = []string{"/bin/sleep", "30"}
+	ctx, cancel = context.WithCancel(t.Context())
+	defer cancel()
+	time.AfterFunc(50*time.Millisecond, cancel)
+	if Run(ctx, r).Status != "cancelled" {
+		t.Fatal("cooperative")
 	}
 }
