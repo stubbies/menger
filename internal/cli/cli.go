@@ -26,6 +26,11 @@ func Run(args []string, out, errOut io.Writer, version string, initialize func()
 			return 0
 		}
 	}
+	if len(args) > 0 {
+		if spec, ok := commands[args[0]]; ok {
+			return execute(spec, args, out, errOut)
+		}
+	}
 	op := "dispatch"
 	switch {
 	case len(args) == 4 && args[0] == "config" && args[1] == "validate":
