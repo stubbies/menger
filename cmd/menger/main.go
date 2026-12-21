@@ -12,6 +12,7 @@ import (
 var version = "dev"
 
 func main() { os.Exit(cli.Run(os.Args[1:], os.Stdout, os.Stderr, version, initialize)) }
+
 func initialize() (int, error) {
 	ctx := context.Background()
 	db, e := storage.Open(ctx, os.Getenv("HOME"))

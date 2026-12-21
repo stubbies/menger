@@ -16,6 +16,7 @@ func TestMain(m *testing.M) {
 	}
 	os.Exit(m.Run())
 }
+
 func invoke(t *testing.T, home string, status int, result, code string, args ...string) {
 	t.Helper()
 	bin, e := os.Executable()
@@ -33,12 +34,14 @@ func invoke(t *testing.T, home string, status int, result, code string, args ...
 		t.Fatalf("status %v, stdout=%q stderr=%q", err, out.String(), diag.String())
 	}
 }
+
 func write(t *testing.T, path, s string) {
 	t.Helper()
 	if e := os.WriteFile(path, []byte(s), 0600); e != nil {
 		t.Fatal(e)
 	}
 }
+
 func TestValidate(t *testing.T) {
 	home := t.TempDir()
 	p := filepath.Join(t.TempDir(), "SECRET")

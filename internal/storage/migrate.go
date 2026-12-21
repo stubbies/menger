@@ -6,8 +6,9 @@ import (
 	"database/sql"
 	_ "embed"
 	"fmt"
-	d "github.com/stubbies/menger/internal/diagnostics"
 	"time"
+
+	d "github.com/stubbies/menger/internal/diagnostics"
 )
 
 //go:embed 001.sql
@@ -71,6 +72,7 @@ func advance(ctx context.Context, db *sql.DB, scripts, hashes []string) (int, bo
 	}
 	return n + 1, n+1 == len(scripts), nil
 }
+
 func history(ctx context.Context, tx *sql.Tx, hashes []string) (int, error) {
 	rows, e := tx.QueryContext(ctx, "SELECT revision,checksum FROM schema_migrations ORDER BY revision")
 	if e != nil {

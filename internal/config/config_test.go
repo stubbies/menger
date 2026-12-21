@@ -24,12 +24,14 @@ func TestDecode(t *testing.T) {
 		}
 	}
 }
+
 func FuzzDecode(f *testing.F) {
 	for _, s := range []string{fixture, "[", "*x", "!!map"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) { Decode(strings.NewReader(s)) })
 }
+
 func BenchmarkDecode(b *testing.B) {
 	for b.Loop() {
 		if _, e := Decode(strings.NewReader(fixture)); e != nil {

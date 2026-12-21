@@ -4,10 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	d "github.com/stubbies/menger/internal/diagnostics"
-	_ "modernc.org/sqlite"
 	"net/url"
 	"os"
+
+	d "github.com/stubbies/menger/internal/diagnostics"
+	_ "modernc.org/sqlite"
 )
 
 const applicationID = 0x4d4e4752 // MNGR
@@ -75,7 +76,6 @@ func ownership(ctx context.Context, q reader) (bool, error) {
 		}
 	}
 	if id != 0 || pages != 0 {
-
 		return false, incompatible
 	}
 	return false, nil

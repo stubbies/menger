@@ -50,6 +50,7 @@ func fields(data []byte) (map[string]json.RawMessage, error) {
 	}
 	return m, nil
 }
+
 func decode(data []byte, dest map[string]any) error {
 	m, err := fields(data)
 	if err != nil {

@@ -2,10 +2,11 @@ package main
 
 import (
 	"bytes"
-	"github.com/stubbies/menger/internal/storage"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/stubbies/menger/internal/storage"
 )
 
 func TestInit(t *testing.T) {

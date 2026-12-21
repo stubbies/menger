@@ -2,12 +2,13 @@ package cli
 
 import (
 	"fmt"
-	"github.com/stubbies/menger/internal/config"
-	d "github.com/stubbies/menger/internal/diagnostics"
 	"io"
 	"log/slog"
 	"os"
 	"syscall"
+
+	"github.com/stubbies/menger/internal/config"
+	d "github.com/stubbies/menger/internal/diagnostics"
 )
 
 const help = `menger --help | --version
@@ -49,6 +50,7 @@ func Run(args []string, out, errOut io.Writer, version string, initialize func()
 	}
 	return d.Report(errOut, cfg.Level, op, err)
 }
+
 func load(path string) (config.Settings, error) {
 	// Nonblocking open prevents a FIFO from hanging validation.
 	f, e := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK|syscall.O_NOFOLLOW, 0)

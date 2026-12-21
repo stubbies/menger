@@ -2,10 +2,11 @@ package config
 
 import (
 	"bytes"
-	d "github.com/stubbies/menger/internal/diagnostics"
-	"go.yaml.in/yaml/v3"
 	"io"
 	"log/slog"
+
+	d "github.com/stubbies/menger/internal/diagnostics"
+	"go.yaml.in/yaml/v3"
 )
 
 const MaxSize = 64 << 10

@@ -5,6 +5,7 @@ import "testing"
 type fake struct{ d Descriptor }
 
 func (f fake) Describe() Descriptor { return f.d }
+
 func TestCapabilities(t *testing.T) {
 	for _, a := range []Adapter{fake{Descriptor{Observed: Set(Duration)}}, fake{Descriptor{Controlled: Set(Cancel)}}} {
 		d := a.Describe()

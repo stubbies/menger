@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 )
 
@@ -13,6 +14,7 @@ func must(t testing.TB, e error) {
 		t.Fatal(e, errors.Unwrap(e))
 	}
 }
+
 func TestPaths(t *testing.T) {
 	for _, bad := range []string{"", "relative", "/"} {
 		if _, e := StateDir(bad); e == nil {
@@ -37,6 +39,7 @@ func TestPaths(t *testing.T) {
 		t.Fatal("unsafe mode")
 	}
 }
+
 func TestRedirect(t *testing.T) {
 	outside := t.TempDir()
 	target := filepath.Join(outside, filename)
@@ -56,5 +59,17 @@ func TestRedirect(t *testing.T) {
 	}
 	if b, e := os.ReadFile(target); e != nil || string(b) != "sentinel" {
 		t.Fatal(e, errors.Unwrap(e))
+	}
+}
+
+func TestOwnerCheck(t *testing.T) {
+	info, err := os.Stat(t.TempDir())
+	must(t, err)
+	if !owned(info) {
+		t.Fatal("owner rejected")
+	}
+	info.Sys().(*syscall.Stat_t).Uid++
+	if owned(info) {
+		t.Fatal("foreign owner accepted")
 	}
 }

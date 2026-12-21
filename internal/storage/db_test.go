@@ -38,6 +38,7 @@ func TestOpen(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
 func TestForeignFiles(t *testing.T) {
 	for _, kind := range []string{"corrupt", "foreign", "mode", "link", "journal"} {
 		t.Run(kind, func(t *testing.T) {

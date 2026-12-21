@@ -18,7 +18,9 @@ type failure struct {
 }
 
 func (e *failure) Error() string { return string(e.code) }
+
 func (e *failure) Unwrap() error { return e.cause }
+
 func New(code Code, cause error) error {
 	switch code {
 	case Usage, Invalid, Permission, Storage:
@@ -27,6 +29,7 @@ func New(code Code, cause error) error {
 	}
 	return &failure{code, cause}
 }
+
 func Classify(err error) (Code, int) {
 	if err == nil {
 		return "", 0

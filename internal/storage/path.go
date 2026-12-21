@@ -23,6 +23,7 @@ func StateDir(home string) (string, error) {
 		return "", errors.ErrUnsupported
 	}
 }
+
 func owned(info os.FileInfo) bool {
 	st, ok := info.Sys().(*syscall.Stat_t)
 	return ok && int(st.Uid) == os.Geteuid()
@@ -52,6 +53,7 @@ func prepare(home string) (string, error) {
 	}
 	return filepath.Join(dir, filename), nil
 }
+
 func checkFile(path string) error {
 	info, e := os.Lstat(path)
 	if e != nil {

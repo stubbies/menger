@@ -3,10 +3,11 @@ package contracts
 import (
 	"bytes"
 	"encoding/json"
-	js "github.com/santhosh-tekuri/jsonschema/v6"
 	"os"
 	"reflect"
 	"testing"
+
+	js "github.com/santhosh-tekuri/jsonschema/v6"
 )
 
 func check[T any](t *testing.T, name string, valid, invalid []string) {

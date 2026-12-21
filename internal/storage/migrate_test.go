@@ -22,6 +22,7 @@ func initialized(t testing.TB, home string) *sql.DB {
 	}
 	return db
 }
+
 func TestRepeatAndRollback(t *testing.T) {
 	home := t.TempDir()
 	db := initialized(t, home)
@@ -52,6 +53,7 @@ func TestRepeatAndRollback(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
 func TestHistory(t *testing.T) {
 	for _, sql := range []string{"UPDATE schema_migrations SET checksum='wrong'", "UPDATE schema_migrations SET revision=2", "INSERT INTO schema_migrations SELECT 2,checksum,applied_at FROM schema_migrations", "DELETE FROM schema_migrations"} {
 		db := initialized(t, t.TempDir())
@@ -62,6 +64,7 @@ func TestHistory(t *testing.T) {
 		}
 	}
 }
+
 func TestConcurrent(t *testing.T) {
 	home := t.TempDir()
 	errs := make(chan error, 4)
@@ -97,6 +100,7 @@ func TestConcurrent(t *testing.T) {
 		t.Fatal("contention", e)
 	}
 }
+
 func BenchmarkMigration(b *testing.B) {
 	for _, fresh := range []bool{true, false} {
 		b.Run(fmt.Sprintf("fresh=%v", fresh), func(b *testing.B) {
@@ -118,5 +122,23 @@ func BenchmarkMigration(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+func TestBootstrapRollback(t *testing.T) {
+	home := t.TempDir()
+	db, err := Open(t.Context(), home)
+	must(t, err)
+	defer db.Close()
+	if _, err = migrate(t.Context(), db, []string{bootstrap + "; INVALID SQL"}); err == nil {
+		t.Fatal("invalid migration accepted")
+	}
+	must(t, db.Close())
+	db = initialized(t, home)
+	if n, err := migrate(t.Context(), db, []string{bootstrap, "CREATE TABLE test_data(id INTEGER)"}); err != nil || n != 2 {
+		t.Fatal(n, err)
+	}
+	if _, err = Migrate(t.Context(), db); !errors.Is(err, incompatible) {
+		t.Fatal("newer history accepted", err)
 	}
 }
