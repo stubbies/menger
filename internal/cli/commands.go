@@ -31,6 +31,7 @@ type command struct {
 }
 
 var commands = map[string]command{
+	"daemon":  {"", false, false, serve},
 	"purge":   {"project confirm", true, false, purge},
 	"export":  {"project format", false, false, export},
 	"usage":   {"project from until format", false, false, usageReport},
