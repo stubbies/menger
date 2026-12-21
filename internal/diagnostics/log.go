@@ -9,7 +9,7 @@ import (
 // Report exposes only fixed operation and error codes, never the cause.
 func Report(w io.Writer, min slog.Level, op string, err error) int {
 	switch op {
-	case "init", "validate", "dispatch", "project", "discover", "run", "verify", "history", "inspect", "reconcile", "observe", "usage", "export", "purge", "daemon":
+	case "benchmark", "init", "validate", "dispatch", "project", "discover", "run", "verify", "history", "inspect", "reconcile", "observe", "usage", "export", "purge", "daemon":
 	default:
 		op = "dispatch"
 	}

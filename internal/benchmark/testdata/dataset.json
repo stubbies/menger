@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "words",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "word",
+      "stratum": "ordinary",
+      "split": "development",
+      "input_sha256": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+      "answer_sha256": "3b09aeb6f5f5336beb205d7f720371bc927cd46c21922e334d47ba264acb5ba4"
+    },
+    {
+      "id": "accent",
+      "stratum": "unicode",
+      "split": "development",
+      "input_sha256": "7b49b9e063bd91a4f9252b413261f5557b9c570aa61516989499f64a62dbcdd6",
+      "answer_sha256": "9df352eabc6acea4115a422bef6316ec35e143a816be71929f4afd1fb098abec"
+    },
+    {
+      "id": "hidden",
+      "stratum": "ordinary",
+      "split": "holdout",
+      "input_sha256": "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
+      "answer_sha256": "5ece97172554920a9872271d89d6087ce5633c2e2c93d4b5fac0ac7d4a083ad2"
+    }
+  ]
+}

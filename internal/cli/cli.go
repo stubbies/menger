@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
-	"syscall"
 
 	"github.com/stubbies/menger/internal/config"
 	d "github.com/stubbies/menger/internal/diagnostics"
@@ -14,6 +12,7 @@ import (
 const help = `menger --help | --version
 menger config validate --config FILE
 menger init --config FILE
+menger benchmark validate --config FILE --project ID --manifest FILE --dataset FILE --inputs DIR --answers DIR
 
 Local commands require --config FILE and an initialized database:
   project register --root DIR --name NAME
@@ -46,6 +45,9 @@ func Run(args []string, out, errOut io.Writer, version string, initialize func()
 		}
 	}
 	if len(args) > 0 {
+		if args[0] == "benchmark" {
+			return validateBenchmark(args[1:], out, errOut)
+		}
 		if spec, ok := commands[args[0]]; ok {
 			return execute(spec, args, out, errOut)
 		}
@@ -77,14 +79,10 @@ func Run(args []string, out, errOut io.Writer, version string, initialize func()
 
 func load(path string) (config.Settings, error) {
 	// Nonblocking open prevents a FIFO from hanging validation.
-	f, e := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK|syscall.O_NOFOLLOW, 0)
+	f, e := regularFile(path)
 	if e != nil {
-		return config.Settings{}, d.New(d.Permission, e)
+		return config.Settings{}, e
 	}
 	defer f.Close()
-	info, e := f.Stat()
-	if e != nil || !info.Mode().IsRegular() {
-		return config.Settings{}, d.New(d.Permission, e)
-	}
 	return config.Decode(f)
 }

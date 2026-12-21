@@ -43,6 +43,13 @@ and code values. Exit 0 means success, 2 means invalid usage or configuration,
 and 1 means an operational failure or unsuccessful task or check. No model, account or network is needed
 to run the built CLI.
 
+## Validate a benchmark
+
+The [benchmark guide](docs/benchmark-validation.md) includes a synthetic
+uppercase task, separate input and answer stores, and an example evidence
+record. Validate the plan offline before initializing a database. Validation
+counts trials without launching any component.
+
 ## Verify a clean checkout
 
 Prepare dependencies with `go mod download`, then run the checks below.
@@ -78,7 +85,7 @@ SemVer and database revisions evolve independently.
 
 - `go.yaml.in/yaml/v3` (MIT and Apache 2.0) exposes nodes for explicit type, key and alias checks.
 - `modernc.org/sqlite` (BSD 3-Clause) keeps the CLI build free of a C compiler at the cost of more transitive code and compile time. Exercise locking, rollback and reopen tests on upgrades.
-- `github.com/santhosh-tekuri/jsonschema/v6` (Apache 2.0) checks draft 2020-12 fixtures offline in tests only.
+- `github.com/santhosh-tekuri/jsonschema/v6` (Apache 2.0) validates draft 2020-12 benchmark documents at runtime and checks contract fixtures in tests. Benchmark schemas are embedded and external resolution is disabled.
 
 Review module and checksum changes, maintenance status and licenses on upgrades.
 Run malformed-input and schema parity tests before accepting dependency updates.
