@@ -11,6 +11,7 @@ type Totals struct {
 	Samples    int64    `json:"samples"`
 	Incomplete bool     `json:"incomplete"`
 }
+
 type Counter struct {
 	Totals
 	last       Counts

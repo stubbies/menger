@@ -2,8 +2,9 @@ package cli
 
 import (
 	"encoding/json"
-	"github.com/stubbies/menger/internal/ledger"
 	"strconv"
+
+	"github.com/stubbies/menger/internal/ledger"
 )
 
 func history(r request) error {
@@ -28,6 +29,7 @@ func history(r request) error {
 	}
 	return json.NewEncoder(r.out).Encode(page)
 }
+
 func inspect(r request) error {
 	events, e := ledger.Inspect(r.ctx, r.db, r.flags["project"], r.flags["run"])
 	if e != nil {
@@ -35,6 +37,7 @@ func inspect(r request) error {
 	}
 	return json.NewEncoder(r.out).Encode(events)
 }
+
 func reconcile(r request) error {
 	return ledger.Reconcile(r.ctx, r.db, r.flags["project"], r.flags["run"])
 }

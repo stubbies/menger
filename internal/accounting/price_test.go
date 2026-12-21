@@ -1,10 +1,11 @@
 package accounting
 
 import (
-	"github.com/stubbies/menger/internal/observation"
 	"math"
 	"strings"
 	"testing"
+
+	"github.com/stubbies/menger/internal/observation"
 )
 
 func num(v int64) *int64 { return &v }
@@ -37,6 +38,7 @@ func TestPrice(t *testing.T) {
 		t.Fatal(n, e)
 	}
 }
+
 func TestPeriod(t *testing.T) {
 	p, _ := Parse(strings.NewReader(price))
 	p.Category = "allocated"

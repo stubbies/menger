@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+
 	"github.com/stubbies/menger/internal/projects"
 )
 
@@ -31,6 +32,7 @@ func BeginCheck(ctx context.Context, db *sql.DB, p, run, verifier string) (Ref, 
 	}
 	return r, digest, tx.Commit()
 }
+
 func EndCheck(ctx context.Context, db *sql.DB, r Ref, o Outcome, bound bool) (string, error) {
 	verdict := "error"
 	switch o.Status {

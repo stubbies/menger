@@ -8,7 +8,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"github.com/stubbies/menger/internal/ledger"
 	"io"
 	"net"
 	"os"
@@ -16,6 +15,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/stubbies/menger/internal/ledger"
 )
 
 const Socket = "menger.sock"
@@ -61,10 +62,12 @@ func handle(ctx context.Context, conn net.Conn, db *sql.DB) {
 	}
 	_ = enc.Encode(map[string]string{"error": "invalid_request"})
 }
+
 func safe(info os.FileInfo, kind os.FileMode) bool {
 	st, ok := info.Sys().(*syscall.Stat_t)
 	return ok && int(st.Uid) == os.Geteuid() && info.Mode().Type() == kind && info.Mode().Perm()&0077 == 0
 }
+
 func Serve(ctx context.Context, db *sql.DB, dir string, ready func()) error {
 	info, e := os.Lstat(dir)
 	if e != nil || !safe(info, os.ModeDir) {

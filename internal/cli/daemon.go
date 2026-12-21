@@ -1,9 +1,10 @@
 package cli
 
 import (
+	"os"
+
 	"github.com/stubbies/menger/internal/daemon"
 	"github.com/stubbies/menger/internal/storage"
-	"os"
 )
 
 func serve(r request) error {

@@ -5,15 +5,17 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	d "github.com/stubbies/menger/internal/diagnostics"
-	"github.com/stubbies/menger/internal/execution"
-	"github.com/stubbies/menger/internal/ledger"
-	"github.com/stubbies/menger/internal/projects"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
+
+	d "github.com/stubbies/menger/internal/diagnostics"
+	"github.com/stubbies/menger/internal/execution"
+	"github.com/stubbies/menger/internal/ledger"
+	"github.com/stubbies/menger/internal/projects"
 )
 
 func (r request) child() (execution.Request, error) {
@@ -36,11 +38,17 @@ func (r request) child() (execution.Request, error) {
 	}
 	return c, nil
 }
+
 func digest(root, name string) string {
-	if name == "" {
+	if !filepath.IsLocal(name) {
 		return ""
 	}
-	f, e := os.OpenInRoot(root, name)
+	dir, e := os.OpenRoot(root)
+	if e != nil {
+		return ""
+	}
+	defer dir.Close()
+	f, e := dir.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 	if e != nil {
 		return ""
 	}
@@ -54,6 +62,7 @@ func digest(root, name string) string {
 	}
 	return fmt.Sprintf("%x", h.Sum(nil))
 }
+
 func run(r request) error {
 	c, e := r.child()
 	if e != nil {
@@ -62,6 +71,9 @@ func run(r request) error {
 	f := r.flags
 	ref, e := ledger.Start(r.ctx, r.db, f["project"], f["task"], f["label"], f["check-label"], "execute")
 	if e != nil {
+		if e == ledger.Conflict {
+			return usage
+		}
 		return d.New(d.Storage, e)
 	}
 	o := execution.Run(r.ctx, c)
@@ -73,6 +85,7 @@ func run(r request) error {
 	}
 	return r.result(ref, o, ledger.Finish(context.WithoutCancel(r.ctx), r.db, ref, o))
 }
+
 func (r request) result(ref ledger.Ref, o ledger.Outcome, persist error) error {
 	if persist != nil {
 		o.Status = "uncertain"

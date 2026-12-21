@@ -20,6 +20,7 @@ func TestHelper(t *testing.T) {
 	fmt.Fprint(os.Stderr, strings.Repeat("x", 200000))
 	os.Exit(7)
 }
+
 func TestRun(t *testing.T) {
 	bin, _ := os.Executable()
 	t.Setenv("MENGER_HELPER", "yes")
@@ -37,6 +38,7 @@ func TestRun(t *testing.T) {
 		}
 	}
 }
+
 func TestCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

@@ -3,6 +3,7 @@ package ledger
 import (
 	"context"
 	"database/sql"
+
 	"github.com/stubbies/menger/internal/observation"
 )
 

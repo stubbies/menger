@@ -2,9 +2,10 @@ package codex
 
 import (
 	"encoding/json"
-	"github.com/stubbies/menger/internal/adapters"
 	"strings"
 	"testing"
+
+	"github.com/stubbies/menger/internal/adapters"
 )
 
 func TestDecode(t *testing.T) {

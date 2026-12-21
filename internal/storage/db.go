@@ -32,6 +32,7 @@ func Existing(ctx context.Context, home string, readOnly bool) (*sql.DB, error) 
 	}
 	return db, nil
 }
+
 func connect(ctx context.Context, home string, create, readOnly bool) (*sql.DB, error) {
 	path, e := resolve(home, create)
 	if e != nil {

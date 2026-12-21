@@ -1,11 +1,12 @@
 package cli
 
 import (
-	"github.com/stubbies/menger/internal/accounting"
-	"github.com/stubbies/menger/internal/ledger"
 	"io"
 	"os"
 	"syscall"
+
+	"github.com/stubbies/menger/internal/accounting"
+	"github.com/stubbies/menger/internal/ledger"
 )
 
 func charge(r request) error {

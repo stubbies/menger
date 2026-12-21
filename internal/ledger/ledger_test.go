@@ -2,9 +2,10 @@ package ledger
 
 import (
 	"database/sql"
+	"testing"
+
 	"github.com/stubbies/menger/internal/projects"
 	"github.com/stubbies/menger/internal/storage"
-	"testing"
 )
 
 func must(t testing.TB, e error) {
@@ -13,6 +14,7 @@ func must(t testing.TB, e error) {
 		t.Fatal(e)
 	}
 }
+
 func fixture(t testing.TB) (*sql.DB, string) {
 	db, e := storage.Open(t.Context(), t.TempDir())
 	must(t, e)
@@ -23,6 +25,7 @@ func fixture(t testing.TB) (*sql.DB, string) {
 	must(t, e)
 	return db, p
 }
+
 func TestTransitions(t *testing.T) {
 	db, p := fixture(t)
 	ctx := t.Context()
@@ -60,6 +63,7 @@ func TestTransitions(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
 func BenchmarkAppend(b *testing.B) {
 	db, p := fixture(b)
 	for b.Loop() {

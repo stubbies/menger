@@ -2,16 +2,18 @@ package cli
 
 import (
 	"context"
+	"io"
+	"os"
+	"time"
+
 	"github.com/stubbies/menger/internal/adapters/codex"
 	"github.com/stubbies/menger/internal/ledger"
 	"github.com/stubbies/menger/internal/observation"
 	"github.com/stubbies/menger/internal/projects"
-	"io"
-	"os"
-	"time"
 )
 
 func observe(r request) error { return capture(r, os.Stdin) }
+
 func capture(r request, in io.ReadCloser) error {
 	f := r.flags
 	if f["source"] != "codex" {
@@ -34,7 +36,10 @@ func capture(r request, in io.ReadCloser) error {
 			gap = gap || active
 			active = true
 		case "turn.completed":
-			gap = gap || !active
+			if !active {
+				gap = true
+				return nil
+			}
 			active = false
 			return c.Add(uint64(c.Samples+1), v.Counts, false)
 		case "turn.failed", "error":

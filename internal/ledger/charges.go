@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+
 	"github.com/stubbies/menger/internal/accounting"
 	"github.com/stubbies/menger/internal/observation"
 )

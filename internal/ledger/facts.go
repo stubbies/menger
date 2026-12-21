@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+
 	"github.com/stubbies/menger/internal/observation"
 )
 
@@ -13,6 +14,7 @@ type ChargeFact struct {
 	Micros   *int64 `json:"micros"`
 	Quota    *int64 `json:"quota,omitempty"`
 }
+
 type Fact struct {
 	Version int `json:"schema_version"`
 	Ref

@@ -2,7 +2,6 @@ package execution
 
 import (
 	"context"
-	"github.com/stubbies/menger/internal/ledger"
 	"io"
 	"os"
 	"os/exec"
@@ -10,6 +9,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/stubbies/menger/internal/ledger"
 )
 
 type Request struct {
@@ -48,6 +49,7 @@ func (r Request) command() (*exec.Cmd, error) {
 	}
 	return cmd, nil
 }
+
 func Run(ctx context.Context, r Request) (o ledger.Outcome) {
 	start := time.Now()
 	defer func() { ms := time.Since(start).Milliseconds(); o.Duration = &ms }()

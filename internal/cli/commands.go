@@ -6,15 +6,19 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	d "github.com/stubbies/menger/internal/diagnostics"
-	"github.com/stubbies/menger/internal/projects"
-	"github.com/stubbies/menger/internal/storage"
 	"io"
 	"log/slog"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"syscall"
+
+	"github.com/stubbies/menger/internal/accounting"
+	d "github.com/stubbies/menger/internal/diagnostics"
+	"github.com/stubbies/menger/internal/ledger"
+	"github.com/stubbies/menger/internal/projects"
+	"github.com/stubbies/menger/internal/storage"
 )
 
 type request struct {
@@ -24,6 +28,7 @@ type request struct {
 	flags     map[string]string
 	argv      []string
 }
+
 type command struct {
 	options      string
 	write, child bool
@@ -31,18 +36,21 @@ type command struct {
 }
 
 var commands = map[string]command{
-	"daemon":  {"", false, false, serve},
-	"purge":   {"project confirm", true, false, purge},
-	"export":  {"project format", false, false, export},
-	"usage":   {"project from until format", false, false, usageReport},
-	"charge":  {"project step price", true, false, charge},
-	"observe": {"project label check-label task source artifact", true, false, observe},
-	"inspect": {"project run", false, false, inspect}, "history": {"project after limit", false, false, history}, "reconcile": {"project run", true, false, reconcile},
-	"verify":   {"project run verifier timeout pass-env artifact", true, true, verify},
-	"run":      {"project label check-label task timeout pass-env artifact", true, true, run},
-	"discover": {"root project", false, false, discover},
-	"project":  {"root name", true, false, register},
+	"daemon":    {"", false, false, serve},
+	"purge":     {"project confirm", true, false, purge},
+	"export":    {"project format", false, false, export},
+	"usage":     {"project from until format", false, false, usageReport},
+	"charge":    {"project step price", true, false, charge},
+	"observe":   {"project label check-label task source artifact", true, false, observe},
+	"inspect":   {"project run", false, false, inspect},
+	"history":   {"project after limit", false, false, history},
+	"reconcile": {"project run", true, false, reconcile},
+	"verify":    {"project run verifier timeout pass-env artifact", true, true, verify},
+	"run":       {"project label check-label task timeout pass-env artifact", true, true, run},
+	"discover":  {"root project", false, false, discover},
+	"project":   {"root name", true, false, register},
 }
+
 var usage = d.New(d.Usage, nil)
 
 func execute(spec command, args []string, out, diag io.Writer) int {
@@ -67,16 +75,18 @@ func execute(spec command, args []string, out, diag io.Writer) int {
 			return nil
 		})
 	}
-	if fs.Parse(args) != nil || r.flags["config"] == "" {
-		return bad()
-	}
-	r.argv = fs.Args()
 	if spec.child {
-		idx := len(args) - len(r.argv)
-		if len(r.argv) == 0 || idx < 1 || args[idx-1] != "--" {
+		idx := slices.Index(args, "--")
+		if idx < 0 || idx == len(args)-1 {
 			return bad()
 		}
-	} else if len(r.argv) > 0 {
+		r.argv = args[idx+1:]
+		args = args[:idx]
+	}
+	if fs.Parse(args) != nil || fs.NArg() != 0 || r.flags["config"] == "" {
+		return bad()
+	}
+	if op != "daemon" && op != "project" && op != "discover" && r.flags["project"] == "" {
 		return bad()
 	}
 	cfg, err := load(r.flags["config"])
@@ -88,16 +98,22 @@ func execute(spec command, args []string, out, diag io.Writer) int {
 	r.ctx = ctx
 	r.db, err = storage.Existing(ctx, os.Getenv("HOME"), !spec.write)
 	if err == nil {
-		err = spec.handle(r)
+		if p := r.flags["project"]; p != "" {
+			err = projects.CheckID(ctx, r.db, p)
+		}
+		if err == nil {
+			err = spec.handle(r)
+		}
 		if e := r.db.Close(); err == nil {
 			err = e
 		}
 	}
-	if errors.Is(err, projects.Invalid) {
+	if errors.Is(err, projects.Invalid) || errors.Is(err, ledger.Conflict) || errors.Is(err, accounting.Invalid) || errors.Is(err, sql.ErrNoRows) {
 		err = usage
 	}
 	return d.Report(diag, cfg.Level, op, err)
 }
+
 func register(r request) error {
 	id, e := projects.Register(r.ctx, r.db, r.flags["root"], r.flags["name"])
 	if e == nil {
@@ -105,6 +121,7 @@ func register(r request) error {
 	}
 	return e
 }
+
 func discover(r request) error {
 	id, e := projects.Discover(r.ctx, r.db, r.flags["root"], r.flags["project"])
 	if e == nil {

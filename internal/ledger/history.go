@@ -3,8 +3,9 @@ package ledger
 import (
 	"context"
 	"database/sql"
-	"github.com/stubbies/menger/internal/contracts"
 	"syscall"
+
+	"github.com/stubbies/menger/internal/contracts"
 )
 
 type Summary struct {
@@ -42,9 +43,9 @@ func History(ctx context.Context, db *sql.DB, p string, after int64, limit int) 
 }
 
 type Detail struct {
-	contracts.Event
-	Verdict string `json:"verdict,omitempty"`
-	Exit    *int   `json:"exit_code,omitempty"`
+	contracts.Event `json:"event"`
+	Verdict         string `json:"verdict,omitempty"`
+	Exit            *int   `json:"exit_code,omitempty"`
 }
 
 func Inspect(ctx context.Context, db *sql.DB, p, run string) ([]Detail, error) {
@@ -72,6 +73,7 @@ WHERE e.project=? AND e.run=? ORDER BY e.seq`, p, run)
 	}
 	return out, rows.Err()
 }
+
 func Reconcile(ctx context.Context, db *sql.DB, p, run string) error {
 	tx, e := db.BeginTx(ctx, nil)
 	if e != nil {

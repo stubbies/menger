@@ -1,10 +1,11 @@
 package ledger
 
 import (
-	"github.com/stubbies/menger/internal/projects"
 	"os"
 	"reflect"
 	"testing"
+
+	"github.com/stubbies/menger/internal/projects"
 )
 
 func TestPurge(t *testing.T) {

@@ -1,11 +1,12 @@
 package report
 
 import (
+	"testing"
+
 	"github.com/stubbies/menger/internal/accounting"
 	"github.com/stubbies/menger/internal/ledger"
 	"github.com/stubbies/menger/internal/projects"
 	"github.com/stubbies/menger/internal/storage"
-	"testing"
 )
 
 func TestCohort(t *testing.T) {

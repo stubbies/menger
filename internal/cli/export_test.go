@@ -4,18 +4,20 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	js "github.com/santhosh-tekuri/jsonschema/v6"
-	"github.com/stubbies/menger/internal/ledger"
-	"github.com/stubbies/menger/internal/storage"
 	"io"
 	"os"
 	"strings"
 	"testing"
+
+	js "github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/stubbies/menger/internal/ledger"
+	"github.com/stubbies/menger/internal/storage"
 )
 
 type broken struct{}
 
 func (broken) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
 func TestExport(t *testing.T) {
 	r := setup(t)
 	r.flags["label"] = "SECRET"
@@ -75,6 +77,7 @@ func TestExport(t *testing.T) {
 		t.Fatal("cancel")
 	}
 }
+
 func TestSnapshot(t *testing.T) {
 	ctx := t.Context()
 	home := t.TempDir()

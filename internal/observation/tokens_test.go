@@ -6,6 +6,7 @@ import (
 )
 
 func value(n int64) *int64 { return &n }
+
 func TestCounter(t *testing.T) {
 	var c Counter
 	for _, x := range []Counts{{value(10), value(4)}, {value(13), value(5), value(0)}} {

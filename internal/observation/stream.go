@@ -25,6 +25,7 @@ type Fact struct {
 	Kind   string
 	Counts Counts
 }
+
 type Decoder func([]byte) (Fact, error)
 type Sink func(Fact) error
 type Coverage struct {

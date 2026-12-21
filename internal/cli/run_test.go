@@ -2,10 +2,11 @@ package cli
 
 import (
 	"bytes"
-	"github.com/stubbies/menger/internal/projects"
-	"github.com/stubbies/menger/internal/storage"
 	"os"
 	"testing"
+
+	"github.com/stubbies/menger/internal/projects"
+	"github.com/stubbies/menger/internal/storage"
 )
 
 func setup(t *testing.T) request {
@@ -23,6 +24,7 @@ func setup(t *testing.T) request {
 	}
 	return request{ctx: t.Context(), db: db, out: new(bytes.Buffer), diag: new(bytes.Buffer), flags: map[string]string{"project": p, "label": "build", "check-label": "check"}, argv: []string{"/bin/sh", "-c", "echo SECRET > result"}}
 }
+
 func TestPersistenceFailure(t *testing.T) {
 	r := setup(t)
 	root, _ := projects.Workspace(r.ctx, r.db, r.flags["project"])
@@ -44,6 +46,7 @@ func TestPersistenceFailure(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
 func TestIndependentCheck(t *testing.T) {
 	r := setup(t)
 	r.flags["artifact"] = "result"

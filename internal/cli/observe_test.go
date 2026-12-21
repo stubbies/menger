@@ -27,3 +27,15 @@ func TestObserve(t *testing.T) {
 		}
 	}
 }
+
+func TestRepeatedCompletion(t *testing.T) {
+	r := setup(t)
+	r.flags["source"] = "codex"
+	if e := capture(r, io.NopCloser(strings.NewReader(turn+"{\"type\":\"turn.completed\",\"usage\":{\"input_tokens\":10}}\n"))); e == nil {
+		t.Fatal("unpaired turn accepted")
+	}
+	var n int
+	if e := r.db.QueryRow("SELECT input FROM measurements").Scan(&n); e != nil || n != 10 {
+		t.Fatal(n, e)
+	}
+}

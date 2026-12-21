@@ -13,7 +13,9 @@ func fake(b []byte) (Fact, error) {
 	}
 	return Fact{Kind: "ok"}, nil
 }
+
 func accept(Fact) error { return nil }
+
 func TestFrames(t *testing.T) {
 	c, e := Read(t.Context(), io.NopCloser(strings.NewReader("ok\nbad\nok")), fake, accept)
 	if e != nil || c.Accepted != 1 || c.Skipped != 2 || !c.Incomplete {
@@ -28,10 +30,12 @@ func TestFrames(t *testing.T) {
 		t.Fatal(c, e)
 	}
 }
+
 func FuzzStream(f *testing.F) {
 	f.Add("ok\n")
 	f.Fuzz(func(t *testing.T, s string) { Read(t.Context(), io.NopCloser(strings.NewReader(s)), fake, accept) })
 }
+
 func BenchmarkFrames(b *testing.B) {
 	s := strings.Repeat("ok\n", 1000)
 	for b.Loop() {

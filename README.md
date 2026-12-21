@@ -23,9 +23,9 @@ Version 1 requires integer `version: 1`. Optional `log_level` accepts `debug`,
 `info` (default), `warn` or `error`. Unknown fields, duplicate keys, aliases
 and multiple documents fail validation. Development builds report `dev`.
 
-Run the last command twice. Both runs should report `schema revision 1`.
+Run the last command twice. Both runs should report `schema revision 6`.
 Delete the temporary demo directory after inspecting it. For ordinary use,
-omit the HOME override. Initialization stores only migration history in
+omit the HOME override. The local ledger and migration history reside in
 `~/.local/share/menger/menger.db` on Linux or
 `~/Library/Application Support/menger/menger.db` on macOS.
 
@@ -36,9 +36,11 @@ require 0600. This boundary assumes trusted processes under the same user.
 If initialization fails, inspect ownership and history before retrying.
 Never discard an existing database to bypass an error.
 
+See [Local execution](docs/local-execution.md) for running, checking and reporting on tasks.
+
 Results go to stdout. Structured diagnostics on stderr use fixed operation
 and code values. Exit 0 means success, 2 means invalid usage or configuration,
-and 1 means an operational failure. No model, account or network is needed
+and 1 means an operational failure or unsuccessful task or check. No model, account or network is needed
 to run the built CLI.
 
 ## Verify a clean checkout

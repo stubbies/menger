@@ -32,6 +32,7 @@ var chargesSQL string
 var scripts = []string{bootstrap, projectsSQL, ledgerSQL, evaluationSQL, usageSQL, chargesSQL}
 
 func Revision() int { return len(scripts) }
+
 func Migrate(ctx context.Context, db *sql.DB) (int, error) {
 	n, e := migrate(ctx, db, scripts)
 	if e != nil {
@@ -44,6 +45,7 @@ func migrate(ctx context.Context, db *sql.DB, scripts []string) (int, error) {
 	hashes := checksums(scripts)
 	return apply(ctx, db, scripts, hashes)
 }
+
 func checksums(scripts []string) []string {
 	hashes := make([]string, len(scripts))
 	for i, s := range scripts {
@@ -51,6 +53,7 @@ func checksums(scripts []string) []string {
 	}
 	return hashes
 }
+
 func apply(ctx context.Context, db *sql.DB, scripts, hashes []string) (int, error) {
 	for {
 		n, done, e := advance(ctx, db, scripts, hashes)

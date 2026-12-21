@@ -37,6 +37,7 @@ func TestHistory(t *testing.T) {
 		t.Fatal("foreign")
 	}
 }
+
 func BenchmarkPage(b *testing.B) {
 	db, p := fixture(b)
 	for range 100 {

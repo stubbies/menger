@@ -4,10 +4,11 @@ package codex
 
 import (
 	"encoding/json"
+	"strings"
+
 	"github.com/stubbies/menger/internal/adapters"
 	"github.com/stubbies/menger/internal/contracts"
 	"github.com/stubbies/menger/internal/observation"
-	"strings"
 )
 
 type Adapter struct{}
@@ -15,6 +16,7 @@ type Adapter struct{}
 func (Adapter) Describe() adapters.Descriptor {
 	return adapters.Descriptor{Component: contracts.Component{SchemaVersion: 1, ID: "codex-jsonl", Version: "1.0.0"}, Observed: adapters.Set(adapters.Tokens)}
 }
+
 func Decode(b []byte) (observation.Fact, error) {
 	var msg struct {
 		Type  string `json:"type"`

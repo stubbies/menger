@@ -4,12 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"github.com/stubbies/menger/internal/accounting"
-	"github.com/stubbies/menger/internal/ledger"
-	"github.com/stubbies/menger/internal/observation"
 	"io"
 	"math"
 	"sort"
+
+	"github.com/stubbies/menger/internal/accounting"
+	"github.com/stubbies/menger/internal/ledger"
+	"github.com/stubbies/menger/internal/observation"
 )
 
 type Cost struct {
@@ -18,6 +19,7 @@ type Cost struct {
 	Quota   *int64 `json:"quota,omitempty"`
 	Ratio   *int64 `json:"micros_per_success"`
 }
+
 type Report struct {
 	Version   int                `json:"schema_version"`
 	Project   string             `json:"project_id"`
@@ -42,12 +44,13 @@ func add(a, b int64) (int64, error) {
 	}
 	return a + b, nil
 }
+
 func (r *Report) collect(f ledger.Fact) error {
 	r.Steps++
 	if f.Role != "verify" {
 		r.Attempts++
 	}
-	if f.Status != "completed" {
+	if f.Status != "completed" && f.Status != "running" {
 		r.Failures[f.Status]++
 	} else if f.Verdict == "unbound" {
 		r.Failures["unbound"]++
@@ -105,6 +108,7 @@ func (r *Report) collect(f ledger.Fact) error {
 	}
 	return nil
 }
+
 func Build(ctx context.Context, db *sql.DB, p, from, until string) (Report, error) {
 	r := Report{Version: 1, Project: p, From: from, Until: until, Costs: map[string]*Cost{}, Failures: map[string]int{}}
 	var task, run string
@@ -114,7 +118,7 @@ func Build(ctx context.Context, db *sql.DB, p, from, until string) (Report, erro
 		if success {
 			r.Verified++
 		}
-		if first {
+		if first && success {
 			r.FirstPass++
 		}
 		success = false
@@ -158,6 +162,7 @@ func Build(ctx context.Context, db *sql.DB, p, from, until string) (Report, erro
 	}
 	return r, nil
 }
+
 func (r Report) Print(w io.Writer) error {
 	if _, e := fmt.Fprintf(w, "Tasks %d  Verified %d  First pass %d  Attempts %d  Failures %v\nElapsed %d ms (%d/%d steps)  Observed %d/%d steps\n", r.Tasks, r.Verified, r.FirstPass, r.Attempts, r.Failures, r.Elapsed, r.Timed, r.Steps, r.Observed, r.Steps); e != nil {
 		return e
@@ -184,6 +189,7 @@ func (r Report) Print(w io.Writer) error {
 	}
 	return nil
 }
+
 func display(n *int64) string {
 	if n == nil {
 		return "unavailable"

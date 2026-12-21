@@ -2,9 +2,10 @@ package cli
 
 import (
 	"encoding/json"
+	"time"
+
 	"github.com/stubbies/menger/internal/ledger"
 	"github.com/stubbies/menger/internal/report"
-	"time"
 )
 
 func usageReport(r request) error {

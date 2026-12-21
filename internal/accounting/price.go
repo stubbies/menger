@@ -3,11 +3,12 @@ package accounting
 import (
 	"encoding/json"
 	"errors"
-	"github.com/stubbies/menger/internal/observation"
 	"io"
 	"math/big"
 	"regexp"
 	"time"
+
+	"github.com/stubbies/menger/internal/observation"
 )
 
 var Invalid = errors.New("invalid pricing evidence")
@@ -36,6 +37,13 @@ func Parse(r io.Reader) (Price, error) {
 	if p.Version != 1 || p.Source == "" || len(p.Source) > 128 || !currency.MatchString(p.Currency) || p.Micros == nil || *p.Micros < 0 {
 		return p, Invalid
 	}
+	for _, stamp := range []*string{&p.From, &p.Until} {
+		t, e := time.Parse(time.RFC3339, *stamp)
+		if e != nil {
+			return p, Invalid
+		}
+		*stamp = t.UTC().Format(time.RFC3339Nano)
+	}
 	return p, nil
 }
 
@@ -53,6 +61,7 @@ func scale(rate, n, den int64) (*int64, error) {
 	a := v.Int64()
 	return &a, nil
 }
+
 func (p Price) Amount(at string, t observation.Totals) (*int64, error) {
 	start, a := time.Parse(time.RFC3339, p.From)
 	end, b := time.Parse(time.RFC3339, p.Until)

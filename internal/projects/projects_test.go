@@ -1,9 +1,10 @@
 package projects
 
 import (
-	"github.com/stubbies/menger/internal/storage"
 	"os"
 	"testing"
+
+	"github.com/stubbies/menger/internal/storage"
 )
 
 func TestRegistration(t *testing.T) {

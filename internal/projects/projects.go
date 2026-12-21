@@ -30,6 +30,7 @@ func canonical(root string) (string, error) {
 	}
 	return real, nil
 }
+
 func Register(ctx context.Context, db *sql.DB, root, name string) (string, error) {
 	real, e := canonical(root)
 	if e != nil || !Label(name) {
@@ -42,6 +43,7 @@ func Register(ctx context.Context, db *sql.DB, root, name string) (string, error
 	}
 	return id, e
 }
+
 func Label(s string) bool {
 	return len(s) <= 128 && strings.TrimSpace(s) != "" && !strings.ContainsAny(s, "\x00\r\n")
 }
@@ -68,6 +70,7 @@ func Discover(ctx context.Context, db *sql.DB, root, expected string) (string, e
 	}
 	return "", Invalid
 }
+
 func Workspace(ctx context.Context, db *sql.DB, id string) (string, error) {
 	var root string
 	if e := db.QueryRowContext(ctx, "SELECT root FROM projects WHERE id=?", id).Scan(&root); e != nil {
@@ -77,4 +80,10 @@ func Workspace(ctx context.Context, db *sql.DB, id string) (string, error) {
 		return "", Invalid
 	}
 	return root, nil
+}
+
+// CheckID also works for offline workspaces, including retention requests.
+func CheckID(ctx context.Context, db *sql.DB, id string) error {
+	var one int
+	return db.QueryRowContext(ctx, "SELECT 1 FROM projects WHERE id=?", id).Scan(&one)
 }

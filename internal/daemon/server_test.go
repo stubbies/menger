@@ -2,7 +2,6 @@ package daemon
 
 import (
 	"context"
-	"github.com/stubbies/menger/internal/storage"
 	"io"
 	"net"
 	"os"
@@ -10,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/stubbies/menger/internal/storage"
 )
 
 func TestServe(t *testing.T) {
