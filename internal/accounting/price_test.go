@@ -37,3 +37,34 @@ func TestPrice(t *testing.T) {
 		t.Fatal(n, e)
 	}
 }
+func TestPeriod(t *testing.T) {
+	p, _ := Parse(strings.NewReader(price))
+	p.Category = "allocated"
+	p.Unit = "quota"
+	p.Micros = num(30000000)
+	p.Units = num(25)
+	if n, e := p.Allocation(0); e != nil || n != nil {
+		t.Fatal(n, e)
+	}
+	p.Denominator = num(300)
+	if n, e := p.Allocation(0); e != nil || *n != 2500000 {
+		t.Fatal(n, e)
+	}
+	if _, e := p.Allocation(276); e == nil {
+		t.Fatal("overallocated")
+	}
+	p.Micros = num(1)
+	p.Denominator = num(3)
+	p.Units = num(1)
+	var sum int64
+	for i := range int64(3) {
+		a, e := p.Allocation(i)
+		if e != nil {
+			t.Fatal(e)
+		}
+		sum += *a
+	}
+	if sum != 1 {
+		t.Fatal(sum)
+	}
+}

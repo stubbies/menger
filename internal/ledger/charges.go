@@ -26,6 +26,25 @@ func Charge(ctx context.Context, db *sql.DB, p, step string, price accounting.Pr
 	if e != nil {
 		return e
 	}
+	if price.Category == "allocated" {
+		var prior int64
+		var mismatch bool
+		e = tx.QueryRow(`SELECT coalesce(sum(json_extract(snapshot,'$.units')),0),
+ coalesce(max(json_extract(snapshot,'$.micros')!=? OR json_extract(snapshot,'$.denominator') IS NOT ?),0)
+ FROM charges WHERE project=? AND category='allocated' AND currency=?
+ AND json_extract(snapshot,'$.source')=? AND json_extract(snapshot,'$.from')=? AND json_extract(snapshot,'$.until')=?`,
+			price.Micros, price.Denominator, p, price.Currency, price.Source, price.From, price.Until).Scan(&prior, &mismatch)
+		if e != nil {
+			return e
+		}
+		if mismatch {
+			return accounting.Invalid
+		}
+		amount, e = price.Allocation(prior)
+		if e != nil {
+			return e
+		}
+	}
 	snap, e := json.Marshal(price)
 	if e != nil {
 		return e

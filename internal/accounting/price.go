@@ -61,6 +61,8 @@ func (p Price) Amount(at string, t observation.Totals) (*int64, error) {
 		return nil, Invalid
 	}
 	switch p.Category {
+	case "allocated":
+		return p.Allocation(0)
 	case "actual":
 		if p.Unit != "step" {
 			return nil, Invalid
@@ -83,4 +85,29 @@ func (p Price) Amount(at string, t observation.Totals) (*int64, error) {
 	}
 	n := *t.Values[0] + *t.Values[2]
 	return scale(*p.Micros, n, 1000000)
+}
+
+// Allocation uses the difference of rounded cumulative amounts, so a fully
+// covered period reconciles exactly to its price even for indivisible amounts.
+func (p Price) Allocation(prior int64) (*int64, error) {
+	if p.Unit != "quota" || p.Units == nil || *p.Units < 0 || prior < 0 {
+		return nil, Invalid
+	}
+	if p.Denominator == nil || *p.Denominator == 0 {
+		return nil, nil
+	}
+	d := *p.Denominator
+	if d < prior || *p.Units > d-prior {
+		return nil, Invalid
+	}
+	first, e := scale(*p.Micros, prior, d)
+	if e != nil {
+		return nil, e
+	}
+	last, e := scale(*p.Micros, prior+*p.Units, d)
+	if e != nil {
+		return nil, e
+	}
+	*last -= *first
+	return last, nil
 }
