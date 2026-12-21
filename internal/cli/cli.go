@@ -11,9 +11,10 @@ import (
 )
 
 const help = `menger --help | --version
-menger config validate --config FILE`
+menger config validate --config FILE
+menger init --config FILE`
 
-func Run(args []string, out, errOut io.Writer, version string) int {
+func Run(args []string, out, errOut io.Writer, version string, initialize func() (int, error)) int {
 	if len(args) == 1 {
 		switch args[0] {
 		case "--help":
@@ -24,16 +25,30 @@ func Run(args []string, out, errOut io.Writer, version string) int {
 			return 0
 		}
 	}
-	if len(args) != 4 || args[0] != "config" || args[1] != "validate" || args[2] != "--config" || args[3] == "" {
+	op := "dispatch"
+	switch {
+	case len(args) == 4 && args[0] == "config" && args[1] == "validate":
+		op = "validate"
+	case len(args) == 3 && args[0] == "init":
+		op = "init"
+	}
+	if op == "dispatch" || args[len(args)-2] != "--config" || args[len(args)-1] == "" {
 		return d.Report(errOut, slog.LevelInfo, "dispatch", d.New(d.Usage, nil))
 	}
-	cfg, err := load(args[3])
+	cfg, err := load(args[len(args)-1])
 	if err == nil {
-		fmt.Fprintln(out, "configuration valid")
+		if op == "init" {
+			var rev int
+			rev, err = initialize()
+			if err == nil {
+				fmt.Fprintf(out, "schema revision %d\n", rev)
+			}
+		} else {
+			fmt.Fprintln(out, "configuration valid")
+		}
 	}
-	return d.Report(errOut, cfg.Level, "validate", err)
+	return d.Report(errOut, cfg.Level, op, err)
 }
-
 func load(path string) (config.Settings, error) {
 	// Nonblocking open prevents a FIFO from hanging validation.
 	f, e := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK|syscall.O_NOFOLLOW, 0)
