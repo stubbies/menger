@@ -1,0 +1,86 @@
+package accounting
+
+import (
+	"encoding/json"
+	"errors"
+	"github.com/stubbies/menger/internal/observation"
+	"io"
+	"math/big"
+	"regexp"
+	"time"
+)
+
+var Invalid = errors.New("invalid pricing evidence")
+var currency = regexp.MustCompile("^[A-Z]{3}$")
+
+type Price struct {
+	Version     int    `json:"version"`
+	Source      string `json:"source"`
+	Currency    string `json:"currency"`
+	Category    string `json:"category"`
+	From        string `json:"from"`
+	Until       string `json:"until"`
+	Unit        string `json:"unit"`
+	Micros      *int64 `json:"micros"`
+	Units       *int64 `json:"units,omitempty"`
+	Denominator *int64 `json:"denominator,omitempty"`
+}
+
+func Parse(r io.Reader) (Price, error) {
+	var p Price
+	d := json.NewDecoder(r)
+	d.DisallowUnknownFields()
+	if d.Decode(&p) != nil || d.Decode(new(any)) != io.EOF {
+		return p, Invalid
+	}
+	if p.Version != 1 || p.Source == "" || len(p.Source) > 128 || !currency.MatchString(p.Currency) || p.Micros == nil || *p.Micros < 0 {
+		return p, Invalid
+	}
+	return p, nil
+}
+
+// Scale rounds half up to whole millionths without intermediate overflow.
+func scale(rate, n, den int64) (*int64, error) {
+	if n < 0 || den <= 0 || rate < 0 {
+		return nil, Invalid
+	}
+	v := new(big.Int).Mul(big.NewInt(rate), big.NewInt(n))
+	v.Add(v, big.NewInt(den/2))
+	v.Quo(v, big.NewInt(den))
+	if !v.IsInt64() {
+		return nil, Invalid
+	}
+	a := v.Int64()
+	return &a, nil
+}
+func (p Price) Amount(at string, t observation.Totals) (*int64, error) {
+	start, a := time.Parse(time.RFC3339, p.From)
+	end, b := time.Parse(time.RFC3339, p.Until)
+	stamp, c := time.Parse(time.RFC3339, at)
+	if a != nil || b != nil || c != nil || stamp.Before(start) || !stamp.Before(end) || p.Micros == nil || *p.Micros < 0 {
+		return nil, Invalid
+	}
+	switch p.Category {
+	case "actual":
+		if p.Unit != "step" {
+			return nil, Invalid
+		}
+	case "estimated", "hypothetical":
+	default:
+		return nil, Invalid
+	}
+	if p.Units != nil || p.Denominator != nil {
+		return nil, Invalid
+	}
+	if p.Unit == "step" {
+		return p.Micros, nil
+	}
+	if p.Unit != "per_million_tokens" {
+		return nil, Invalid
+	}
+	if t.Incomplete || t.Samples == 0 || t.Seen[0] != t.Samples || t.Seen[2] != t.Samples || t.Values[0] == nil || t.Values[2] == nil {
+		return nil, nil
+	}
+	n := *t.Values[0] + *t.Values[2]
+	return scale(*p.Micros, n, 1000000)
+}
