@@ -1,0 +1,144 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func initialized(t testing.TB, home string) *sql.DB {
+	db, e := Open(t.Context(), home)
+	must(t, e)
+	t.Cleanup(func() { db.Close() })
+	n, e := Migrate(t.Context(), db)
+	must(t, e)
+	if n != 1 {
+		t.Fatal(n)
+	}
+	return db
+}
+
+func TestRepeatAndRollback(t *testing.T) {
+	home := t.TempDir()
+	db := initialized(t, home)
+	var before, after string
+	const stamp = "SELECT applied_at FROM schema_migrations"
+	must(t, db.QueryRow(stamp).Scan(&before))
+	_, e := db.Exec("CREATE TABLE sample(n); INSERT INTO sample VALUES(42)")
+	must(t, e)
+	_, e = migrate(t.Context(), db, []string{bootstrap, "DROP TABLE sample; CREATE TABLE partial(n); INVALID SQL"})
+	if e == nil {
+		t.Fatal("failed DDL committed")
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, e = Migrate(ctx, db); !errors.Is(e, context.Canceled) {
+		t.Fatal(e)
+	}
+	must(t, db.Close())
+	db = initialized(t, home)
+	must(t, db.QueryRow(stamp).Scan(&after))
+	var n int
+	must(t, db.QueryRow("SELECT n FROM sample").Scan(&n))
+	if n != 42 || before != after {
+		t.Fatal(n, before, after)
+	}
+	must(t, db.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name='partial'").Scan(&n))
+	if n != 0 {
+		t.Fatal(n)
+	}
+}
+
+func TestHistory(t *testing.T) {
+	for _, sql := range []string{"UPDATE schema_migrations SET checksum='wrong'", "UPDATE schema_migrations SET revision=2", "INSERT INTO schema_migrations SELECT 2,checksum,applied_at FROM schema_migrations", "DELETE FROM schema_migrations"} {
+		db := initialized(t, t.TempDir())
+		_, e := db.Exec(sql)
+		must(t, e)
+		if _, e = Migrate(t.Context(), db); !errors.Is(e, incompatible) {
+			t.Fatal(sql, e)
+		}
+	}
+}
+
+func TestConcurrent(t *testing.T) {
+	home := t.TempDir()
+	errs := make(chan error, 4)
+	for range cap(errs) {
+		go func() {
+			db, e := Open(t.Context(), home)
+			if e == nil {
+				defer db.Close()
+				_, e = Migrate(t.Context(), db)
+			}
+			errs <- e
+		}()
+	}
+	for range cap(errs) {
+		must(t, <-errs)
+	}
+	db := initialized(t, home)
+	var n int
+	must(t, db.QueryRow("SELECT count(*) FROM schema_migrations").Scan(&n))
+	if n != 1 {
+		t.Fatal(n)
+	}
+	other, e := Open(t.Context(), home)
+	must(t, e)
+	defer other.Close()
+	tx, e := db.Begin()
+	must(t, e)
+	defer tx.Rollback()
+	_, e = other.Exec("PRAGMA busy_timeout=50")
+	must(t, e)
+	start := time.Now()
+	if _, e = Migrate(t.Context(), other); e == nil || time.Since(start) > time.Second {
+		t.Fatal("contention", e)
+	}
+}
+
+func BenchmarkMigration(b *testing.B) {
+	for _, fresh := range []bool{true, false} {
+		b.Run(fmt.Sprintf("fresh=%v", fresh), func(b *testing.B) {
+			home := b.TempDir()
+			dir, _ := StateDir(home)
+			if !fresh {
+				must(b, initialized(b, home).Close())
+			}
+			for b.Loop() {
+				db, e := Open(b.Context(), home)
+				must(b, e)
+				_, e = Migrate(b.Context(), db)
+				must(b, e)
+				must(b, db.Close())
+				if fresh {
+					b.StopTimer()
+					must(b, os.Remove(filepath.Join(dir, filename)))
+					b.StartTimer()
+				}
+			}
+		})
+	}
+}
+
+func TestBootstrapRollback(t *testing.T) {
+	home := t.TempDir()
+	db, err := Open(t.Context(), home)
+	must(t, err)
+	defer db.Close()
+	if _, err = migrate(t.Context(), db, []string{bootstrap + "; INVALID SQL"}); err == nil {
+		t.Fatal("invalid migration accepted")
+	}
+	must(t, db.Close())
+	db = initialized(t, home)
+	if n, err := migrate(t.Context(), db, []string{bootstrap, "CREATE TABLE test_data(id INTEGER)"}); err != nil || n != 2 {
+		t.Fatal(n, err)
+	}
+	if _, err = Migrate(t.Context(), db); !errors.Is(err, incompatible) {
+		t.Fatal("newer history accepted", err)
+	}
+}

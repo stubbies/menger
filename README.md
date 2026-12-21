@@ -2,11 +2,84 @@
 
 Menger aims to help people measure AI-assisted workflows, verify outcomes and compare changes across projects, languages, models and agents. The core is designed to work locally without a hosted service or AI account.
 
-## Development status
+## Try the local CLI
 
-This repository currently contains contribution guidelines only. The Go module and CLI are planned in [issue #2](https://github.com/stubbies/menger/issues/2). Build and test commands will become available with that work.
+Use Go 1.27 on Linux or macOS. Run these commands from the repository root.
+The temporary directory keeps both the binary and the example state outside the checkout.
 
-Use Go 1.27 for development. Check the installed toolchain with `go version`.
+```sh
+go mod download
+demo=$(mktemp -d)
+go build -o "$demo/menger" ./cmd/menger
+printf 'version: 1\nlog_level: info\n' > "$demo/config.yaml"
+"$demo/menger" --help
+"$demo/menger" --version
+"$demo/menger" config validate --config "$demo/config.yaml"
+HOME="$demo" "$demo/menger" init --config "$demo/config.yaml"
+```
+
+Validation reads one explicit regular YAML file up to 64 KiB and writes no state.
+Version 1 requires integer `version: 1`. Optional `log_level` accepts `debug`,
+`info` (default), `warn` or `error`. Unknown fields, duplicate keys, aliases
+and multiple documents fail validation. Development builds report `dev`.
+
+Run the last command twice. Both runs should report `schema revision 1`.
+Delete the temporary demo directory after inspecting it. For ordinary use,
+omit the HOME override. Initialization stores only migration history in
+`~/.local/share/menger/menger.db` on Linux or
+`~/Library/Application Support/menger/menger.db` on macOS.
+
+Use a trusted, user-owned home directory. The CLI rejects symlinks beneath
+the home on the state path, group/world-writable parents, and unsafe state
+permissions. The application directory requires 0700 and database files
+require 0600. This boundary assumes trusted processes under the same user.
+If initialization fails, inspect ownership and history before retrying.
+Never discard an existing database to bypass an error.
+
+Results go to stdout. Structured diagnostics on stderr use fixed operation
+and code values. Exit 0 means success, 2 means invalid usage or configuration,
+and 1 means an operational failure. No model, account or network is needed
+to run the built CLI.
+
+## Verify a clean checkout
+
+Prepare dependencies with `go mod download`, then run the checks below.
+CI runs on Ubuntu 24.04 and macOS 15 with Go 1.27.x. Linux also runs the
+race detector. Run the race check locally with a supported C toolchain.
+
+```sh
+set -e
+files=$(gofmt -l .)
+test -z "$files" || { echo "$files"; exit 1; }
+go mod verify
+go vet ./...
+go test ./...
+go test -race ./...
+go build ./...
+test -z "$(git status --porcelain)"
+```
+
+Use `go test -run '^$' -bench=. -benchmem -count=5 ./internal/config ./internal/storage`
+to compare YAML decoding and fresh versus current database initialization.
+Report the machine, toolchain, median, spread and allocations. Storage timing
+includes open, migrate and close. Fresh runs exclude file cleanup.
+
+## Contracts and dependencies
+
+The [JSON Schemas](schemas/) describe closed v1 records. Reject duplicate
+keys before validation and enable format checks. Use integer literals for
+schema versions and milliseconds. Missing duration means unknown, while
+zero is a measurement. Adapter declarations convey capability only.
+Add shared Go and schema fixtures for changes. Preserve existing readers
+by introducing a new wire version for incompatible shapes. Component
+SemVer and database revisions evolve independently.
+
+- `go.yaml.in/yaml/v3` (MIT and Apache 2.0) exposes nodes for explicit type, key and alias checks.
+- `modernc.org/sqlite` (BSD 3-Clause) keeps the CLI build free of a C compiler at the cost of more transitive code and compile time. Exercise locking, rollback and reopen tests on upgrades.
+- `github.com/santhosh-tekuri/jsonschema/v6` (Apache 2.0) checks draft 2020-12 fixtures offline in tests only.
+
+Review module and checksum changes, maintenance status and licenses on upgrades.
+Run malformed-input and schema parity tests before accepting dependency updates.
 
 ## Contributing
 

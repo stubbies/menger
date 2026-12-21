@@ -1,0 +1,101 @@
+package storage
+
+import (
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	_ "embed"
+	"fmt"
+	"time"
+
+	d "github.com/stubbies/menger/internal/diagnostics"
+)
+
+//go:embed 001.sql
+var bootstrap string
+
+func Migrate(ctx context.Context, db *sql.DB) (int, error) {
+	n, e := migrate(ctx, db, []string{bootstrap})
+	if e != nil {
+		return n, d.New(d.Storage, e)
+	}
+	return n, nil
+}
+
+func migrate(ctx context.Context, db *sql.DB, scripts []string) (int, error) {
+	hashes := make([]string, len(scripts))
+	for i, s := range scripts {
+		hashes[i] = fmt.Sprintf("%x", sha256.Sum256([]byte(s)))
+	}
+	for {
+		n, done, e := advance(ctx, db, scripts, hashes)
+		if e != nil || done {
+			return n, e
+		}
+	}
+}
+
+// Begin uses the driver's immediate transaction mode. Check history under
+// the same writer lock as the next revision, then release between revisions.
+func advance(ctx context.Context, db *sql.DB, scripts, hashes []string) (int, bool, error) {
+	tx, e := db.BeginTx(ctx, nil)
+	if e != nil {
+		return 0, false, e
+	}
+	defer tx.Rollback()
+	owned, e := ownership(ctx, tx)
+	if e != nil {
+		return 0, false, e
+	}
+	n := 0
+	if owned {
+		n, e = history(ctx, tx, hashes)
+		if e != nil {
+			return 0, false, e
+		}
+		if n == len(scripts) {
+			return n, true, tx.Commit()
+		}
+	} else {
+		if _, e = tx.ExecContext(ctx, fmt.Sprintf("PRAGMA application_id=%d", applicationID)); e != nil {
+			return 0, false, e
+		}
+	}
+	if _, e = tx.ExecContext(ctx, scripts[n]); e != nil {
+		return n, false, e
+	}
+	if _, e = tx.ExecContext(ctx, "INSERT INTO schema_migrations(revision,checksum,applied_at) VALUES(?,?,?)", n+1, hashes[n], time.Now().UTC().Format(time.RFC3339Nano)); e != nil {
+		return n, false, e
+	}
+	if e = tx.Commit(); e != nil {
+		return n, false, e
+	}
+	return n + 1, n+1 == len(scripts), nil
+}
+
+func history(ctx context.Context, tx *sql.Tx, hashes []string) (int, error) {
+	rows, e := tx.QueryContext(ctx, "SELECT revision,checksum FROM schema_migrations ORDER BY revision")
+	if e != nil {
+		return 0, e
+	}
+	defer rows.Close()
+	n := 0
+	for rows.Next() {
+		var rev int
+		var sum string
+		if e = rows.Scan(&rev, &sum); e != nil {
+			return 0, e
+		}
+		if n >= len(hashes) || rev != n+1 || sum != hashes[n] {
+			return 0, incompatible
+		}
+		n++
+	}
+	if e = rows.Err(); e != nil {
+		return 0, e
+	}
+	if n == 0 {
+		return 0, incompatible
+	}
+	return n, nil
+}
