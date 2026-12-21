@@ -89,3 +89,32 @@ func (r request) result(ref ledger.Ref, o ledger.Outcome, persist error) error {
 	}
 	return e
 }
+
+func verify(r request) error {
+	c, e := r.child()
+	if e != nil {
+		return e
+	}
+	f := r.flags
+	ref, want, e := ledger.BeginCheck(r.ctx, r.db, f["project"], f["run"], f["verifier"])
+	if e != nil {
+		return usage
+	}
+	before := digest(c.Dir, f["artifact"])
+	o := execution.Run(r.ctx, c)
+	bound := want != "" && want == before && want == digest(c.Dir, f["artifact"])
+	verdict, e := ledger.EndCheck(context.WithoutCancel(r.ctx), r.db, ref, o, bound)
+	if e != nil {
+		return r.result(ref, o, e)
+	}
+	if err := json.NewEncoder(r.out).Encode(struct {
+		ledger.Ref
+		Verdict string `json:"verdict"`
+	}{ref, verdict}); err != nil {
+		return err
+	}
+	if verdict != "verified" {
+		return d.New(d.Execution, nil)
+	}
+	return nil
+}
