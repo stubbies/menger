@@ -31,6 +31,7 @@ type command struct {
 }
 
 var commands = map[string]command{
+	"usage":   {"project from until format", false, false, usageReport},
 	"charge":  {"project step price", true, false, charge},
 	"observe": {"project label check-label task source artifact", true, false, observe},
 	"inspect": {"project run", false, false, inspect}, "history": {"project after limit", false, false, history}, "reconcile": {"project run", true, false, reconcile},
