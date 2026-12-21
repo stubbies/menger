@@ -13,7 +13,26 @@ import (
 
 const help = `menger --help | --version
 menger config validate --config FILE
-menger init --config FILE`
+menger init --config FILE
+
+Local commands require --config FILE and an initialized database:
+  project register --root DIR --name NAME
+  discover --root DIR [--project ID]
+  daemon
+Project commands also require --project ID:
+  run (--label LABEL --check-label CHECK | --task ID) [--artifact FILE] -- PROGRAM [ARG...]
+  verify --run ID --verifier NAME [--artifact FILE] -- PROGRAM [ARG...]
+  observe --source codex (--label LABEL --check-label CHECK | --task ID) [--artifact FILE]
+  inspect --run ID
+  history [--after CURSOR] [--limit N]
+  reconcile --run ID
+  charge --step ID --price FILE
+  usage [--from RFC3339] [--until RFC3339] [--format text|json]
+  export --format jsonl
+  purge [--confirm ID]
+
+Run and verify accept --timeout DURATION and --pass-env NAME,NAME before --.
+Only run trusted commands. Observe reads JSONL from stdin.`
 
 func Run(args []string, out, errOut io.Writer, version string, initialize func() (int, error)) int {
 	if len(args) == 1 {
@@ -24,6 +43,11 @@ func Run(args []string, out, errOut io.Writer, version string, initialize func()
 		case "--version":
 			fmt.Fprintln(out, version)
 			return 0
+		}
+	}
+	if len(args) > 0 {
+		if spec, ok := commands[args[0]]; ok {
+			return execute(spec, args, out, errOut)
 		}
 	}
 	op := "dispatch"

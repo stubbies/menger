@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -24,12 +25,12 @@ func TestInit(t *testing.T) {
 		t.Fatal(entries, e)
 	}
 	write(t, p, "version: 1")
-	invoke(t, home, 0, "schema revision 1", "", args...)
+	invoke(t, home, 0, fmt.Sprintf("schema revision %d", storage.Revision()), "", args...)
 	before, e := os.ReadFile(db)
 	if e != nil {
 		t.Fatal(e)
 	}
-	invoke(t, home, 0, "schema revision 1", "", args...)
+	invoke(t, home, 0, fmt.Sprintf("schema revision %d", storage.Revision()), "", args...)
 	if after, e := os.ReadFile(db); e != nil || !bytes.Equal(before, after) {
 		t.Fatal("history changed", e)
 	}

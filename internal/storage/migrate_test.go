@@ -17,7 +17,7 @@ func initialized(t testing.TB, home string) *sql.DB {
 	t.Cleanup(func() { db.Close() })
 	n, e := Migrate(t.Context(), db)
 	must(t, e)
-	if n != 1 {
+	if n != Revision() {
 		t.Fatal(n)
 	}
 	return db
@@ -27,11 +27,11 @@ func TestRepeatAndRollback(t *testing.T) {
 	home := t.TempDir()
 	db := initialized(t, home)
 	var before, after string
-	const stamp = "SELECT applied_at FROM schema_migrations"
+	const stamp = "SELECT applied_at FROM schema_migrations WHERE revision=1"
 	must(t, db.QueryRow(stamp).Scan(&before))
 	_, e := db.Exec("CREATE TABLE sample(n); INSERT INTO sample VALUES(42)")
 	must(t, e)
-	_, e = migrate(t.Context(), db, []string{bootstrap, "DROP TABLE sample; CREATE TABLE partial(n); INVALID SQL"})
+	_, e = migrate(t.Context(), db, append(scripts, "DROP TABLE sample; CREATE TABLE partial(n); INVALID SQL"))
 	if e == nil {
 		t.Fatal("failed DDL committed")
 	}
@@ -55,7 +55,7 @@ func TestRepeatAndRollback(t *testing.T) {
 }
 
 func TestHistory(t *testing.T) {
-	for _, sql := range []string{"UPDATE schema_migrations SET checksum='wrong'", "UPDATE schema_migrations SET revision=2", "INSERT INTO schema_migrations SELECT 2,checksum,applied_at FROM schema_migrations", "DELETE FROM schema_migrations"} {
+	for _, sql := range []string{"UPDATE schema_migrations SET checksum='wrong'", "UPDATE schema_migrations SET revision=revision+100", "INSERT INTO schema_migrations SELECT max(revision)+1,checksum,applied_at FROM schema_migrations", "DELETE FROM schema_migrations"} {
 		db := initialized(t, t.TempDir())
 		_, e := db.Exec(sql)
 		must(t, e)
@@ -84,7 +84,7 @@ func TestConcurrent(t *testing.T) {
 	db := initialized(t, home)
 	var n int
 	must(t, db.QueryRow("SELECT count(*) FROM schema_migrations").Scan(&n))
-	if n != 1 {
+	if n != Revision() {
 		t.Fatal(n)
 	}
 	other, e := Open(t.Context(), home)
@@ -135,7 +135,7 @@ func TestBootstrapRollback(t *testing.T) {
 	}
 	must(t, db.Close())
 	db = initialized(t, home)
-	if n, err := migrate(t.Context(), db, []string{bootstrap, "CREATE TABLE test_data(id INTEGER)"}); err != nil || n != 2 {
+	if n, err := migrate(t.Context(), db, append(scripts, "CREATE TABLE test_data(id INTEGER)")); err != nil || n != Revision()+1 {
 		t.Fatal(n, err)
 	}
 	if _, err = Migrate(t.Context(), db); !errors.Is(err, incompatible) {

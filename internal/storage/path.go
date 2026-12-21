@@ -31,14 +31,16 @@ func owned(info os.FileInfo) bool {
 
 // Validate each parent before creating its child. Treat the home and its
 // ancestors as trusted, but never follow links beneath it.
-func prepare(home string) (string, error) {
+func prepare(home string) (string, error) { return resolve(home, true) }
+
+func resolve(home string, create bool) (string, error) {
 	dir, e := StateDir(home)
 	if e != nil {
 		return "", e
 	}
 	parent := filepath.Dir(dir)
 	for _, path := range []string{filepath.Clean(home), filepath.Dir(parent), parent, dir} {
-		if path != filepath.Clean(home) {
+		if create && path != filepath.Clean(home) {
 			if err := os.Mkdir(path, 0700); err != nil && !errors.Is(err, os.ErrExist) {
 				return "", err
 			}

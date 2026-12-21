@@ -10,6 +10,8 @@ const (
 	Permission Code = "permission"
 	Storage    Code = "storage"
 	Internal   Code = "internal"
+	Execution  Code = "execution"
+	Uncertain  Code = "uncertain"
 )
 
 type failure struct {
@@ -23,7 +25,7 @@ func (e *failure) Unwrap() error { return e.cause }
 
 func New(code Code, cause error) error {
 	switch code {
-	case Usage, Invalid, Permission, Storage:
+	case Usage, Invalid, Permission, Storage, Execution, Uncertain:
 	default:
 		code = Internal
 	}

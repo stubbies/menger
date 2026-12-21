@@ -1,0 +1,151 @@
+# Local execution and observability
+
+The CLI runs trusted commands in an explicitly registered directory. It does
+not isolate their effects. Commands can access the filesystem and network
+with your privileges. Review the program, workspace and verifier before use.
+The CLI never needs to start an AI client.
+
+## First task
+
+Build the binary and create a disposable configuration using the
+[README](../README.md). Continue in the same shell in a subshell with a
+temporary home. The example uses ordinary Unix utilities and no Git metadata.
+
+```sh
+(
+  export HOME="$demo"
+  cfg="$demo/config.yaml"
+  m="$demo/menger"
+  mkdir "$demo/work"
+  p=$("$m" project register --config "$cfg" --root "$demo/work" --name demo)
+  "$m" discover --config "$cfg" --root "$demo/work" --project "$p"
+  "$m" run --config "$cfg" --project "$p" --label greeting --check-label contents \
+    --artifact result.txt -- sh -c 'echo hello > result.txt'
+  "$m" history --config "$cfg" --project "$p"
+)
+```
+
+For the remaining commands set HOME, cfg, m and p as above in the same
+subshell. Set `run` to the returned `run_id`. Use the printed IDs rather than
+assuming the most recent record belongs to your process.
+
+```sh
+"$m" verify --config "$cfg" --project "$p" --run "$run" \
+  --artifact result.txt --verifier exact-line-v1 -- grep -qx hello result.txt
+"$m" inspect --config "$cfg" --project "$p" --run "$run"
+"$m" usage --config "$cfg" --project "$p" --format json
+"$m" export --config "$cfg" --project "$p" --format jsonl
+```
+
+- Registration canonicalizes an existing directory. Discovery chooses the
+  nearest registered ancestor, without scanning files. The explicit project
+  ID selects the working directory for execution, regardless of the caller's
+  current directory. Repeat registration with the same name to recover an ID.
+- Separate command arguments with a literal `--`. The example explicitly
+  invokes a shell for redirection. Menger never interprets shell syntax.
+  Executables must be absolute or resolved through absolute PATH entries.
+  Only PATH, HOME, TMPDIR, LANG and LC_ALL are passed by default. Allow
+  extra variables by name with `--pass-env GOPROXY,GOCACHE`. The child has
+  no interactive stdin. Both child output streams go to the terminal on
+  stderr and may contain sensitive content. Keep stderr out of shared logs.
+- The default timeout is five minutes. Set `--timeout 15s` before the delimiter.
+  Cancellation targets the Unix process group, with two seconds for cleanup.
+  A detached descendant may escape group termination.
+- Use `--task TASK_ID` instead of both labels to retry. Check the returned
+  status and exit code. A completed command still needs verification.
+  Only a successful independent command against the same artifact digest
+  recorded by the run, matched before and after the check, counts as verified.
+  Without a matching regular file inside the workspace, a passing check is
+  unbound and exits 1. This binds only the selected artifact. The operator
+  controls the quality of the check. A verifier label identifies its version.
+- History accepts `--after CURSOR --limit 50` (maximum 100). Inspection returns
+  ordered event envelopes. A crashed writer leaves an unfinished step.
+  Inspect possible side effects before retrying. `reconcile --config FILE
+  --project ID --run ID` records interruption only if the local writer PID
+  has gone away. PID reuse can delay recovery. Never assume a child stopped
+  merely because its writer died. No command is replayed automatically.
+
+## Observe a supplied stream
+
+The adapter reads the [Codex non-interactive JSONL format](https://developers.openai.com/codex/noninteractive/).
+Use a synthetic example without credentials or network access.
+
+```sh
+printf '%s\n' '{"type":"turn.started"}' \
+  '{"type":"turn.completed","usage":{"input_tokens":8,"output_tokens":0}}' |
+  "$m" observe --config "$cfg" --project "$p" --source codex \
+    --label example --check-label independent
+```
+
+Feed one newline-terminated stream per invocation. A line may contain up
+to 1 MiB before the newline. Unknown event types, malformed records and
+partial frames can make coverage incomplete. Item content and thread IDs
+are discarded. No session directory is read. CLI 0.179.0 advertised the
+JSONL transport during development. Parser checks use synthetic fixtures.
+An observation duration measures ingestion wall time, not historical
+provider runtime. A completed turn never establishes verification.
+
+## Accounting and export
+
+Use `charge --config FILE --project ID --step ID --price FILE` with an
+explicit local JSON document up to 64 KiB. For example, this synthetic
+subscription allocates 25 of 300 quota units from a USD 30 period.
+
+```json
+{"version":1,"source":"example-v1","currency":"USD","category":"allocated",
+ "from":"2026-01-01T00:00:00Z","until":"2027-01-01T00:00:00Z",
+ "unit":"quota","micros":30000000,"units":25,"denominator":300}
+```
+
+Use a project-specific budget and denominator. Periods include the start
+and exclude the end. Use one stable source and period for the same plan.
+Allocations reconcile by differences between rounded running totals in entry
+order. A missing or zero denominator leaves monetary allocation unknown.
+Use one category per charge and at most one entry per category per step.
+For actual amounts use category `actual` and unit `step`, omitting units and
+denominator. Estimated and hypothetical charges accept `step` or
+`per_million_tokens` (one blended input plus output rate, rounded half up).
+Prices are explicit integer millionths of a currency unit. No inferred rates.
+
+Usage includes tasks whose first attempt started in the optional RFC3339
+`--from` and `--until` window, including all their retries and checks. Each
+task counts once when at least one attempt's latest check is verified.
+First pass requires a passing first check on the first attempt. Elapsed
+milliseconds sum measured step durations. The cost ratio for each currency
+and category is null unless all steps are covered and at least one task
+succeeded. No charge means unknown. A measured free step needs an explicit
+zero. Never add allocations, estimates and billed amounts together.
+
+The [JSONL schema](../schemas/export.json) describes one step per line,
+ordered by first attempt, attempt number and step creation. Group by task
+and run, keeping the final verification verdict per run. Sum each covered
+step charge once. Token arrays use input, cached input, output and reasoning
+order. Cached and reasoning counts are subsets. A null count is unavailable.
+Compare each seen count with sample count and observed steps with all steps.
+Export omits local paths, private labels, verifier names, digests, price
+provenance and raw content. Treat IDs, timestamps and usage as private too.
+
+## Operations
+
+The optional foreground `daemon --config FILE` listens at `menger.sock` in
+the private state directory. Its full path must fit the OS Unix socket limit.
+Each connection accepts one newline-terminated JSON request of at most
+4096 bytes including the newline. Send `{"op":"status"}` or
+`{"op":"history","project_id":"ID","after":0,"limit":10}`.
+At most eight clients run concurrently with three-second deadlines.
+Stop with SIGINT or SIGTERM. All ordinary CLI commands work independently.
+
+Before upgrading, stop all clients and the daemon. Copy the closed private
+state directory, including any SQLite companion files, into an owner-only
+backup location. Run `init --config FILE` to apply forward migrations.
+Other commands require the current revision. To restore, stop writers,
+preserve the failed state separately, restore the complete closed copy with
+its original permissions and use the matching binary. Test on a disposable
+copy first. Do not mix database and journal files from different snapshots.
+
+Registration roots, labels, result digests, usage and charge evidence stay
+local until explicitly removed. Supply short non-sensitive labels.
+`purge --config FILE --project ID` previews dependent row counts. Adding
+`--confirm ID` deletes that registration and its ledger in one transaction
+if no steps are active. It never removes workspace files. SQLite free pages,
+backups and prior exports may retain data. Purge does not guarantee erasure.
