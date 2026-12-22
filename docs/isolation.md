@@ -22,7 +22,8 @@ Only run it against a local daemon. Its timeout bounds the client wait.
 It does not guarantee cleanup on daemon failure.
 
 On macOS 14.1 arm64, Apple M3 Pro, with Docker Desktop already running
-and image `66f86effa3b8` cached, three runs gave the following results.
+and a cached linux/amd64 image (`66f86effa3b8`), three runs gave the
+following results.
 
 | Probe | Host process | Docker |
 | --- | --- | --- |
@@ -31,17 +32,37 @@ and image `66f86effa3b8` cached, three runs gave the following results.
 | External route | Available | ENETUNREACH |
 | Host marker | Absent | Absent |
 | Create child | Allowed | EAGAIN |
-| Memory | No cgroup control | memory.max read back as 67108864 |
+| Memory | No cgroup control | 64 MiB enforced in all three pairs below |
 | CPU and tasks | Unbounded by harness | cpu.max 50000/100000 and pids.max 1 |
 | Output | 4096 bytes arrived, rejected | 4096 bytes arrived, rejected |
 | Startup through probe and teardown, ms | 40, 32, 32 | 343, 305, 224 |
 
 These elapsed times include interpreter startup and probe work. They
-exclude installation, image download and VM boot. The harness inspects
-limits without exhausting memory or CPU. Neither backend capped the stream
+exclude installation, image download and VM boot. A repeat measured
+40, 32, 32 ms on the host and 1842, 245, 259 ms in Docker. CPU throttling
+was not tested. Neither backend capped the stream
 at source. The fixed probe buffers its own output. No hostile workloads,
 timeout kills, descendant cleanup, controller read attempts or other
 hosts were tested. Absence of the marker says nothing about image defaults.
+
+## Docker memory enforcement
+
+After timing, the script runs three pairs in fresh containers with the
+same 64 MiB memory and combined memory-plus-swap limits. Each process
+checks cgroup v2 `memory.max` before attempting a fixed allocation and
+writing to every 4 KiB page. The host never runs the pressure test.
+
+| Allocation | Completed | Docker exit code | Docker OOMKilled |
+| --- | --- | --- | --- |
+| 16 MiB control | 3 of 3 | 0 | false |
+| 96 MiB pressure | 0 of 3 | 137 | true |
+
+All six reached the allocation marker. The probe requires both Docker's
+out-of-memory flag and exit 137 for the pressure case. A generic kill,
+missing cgroup file or setup failure cannot count as enforcement. It
+removes each container after inspection. These samples verify enforcement
+on this setup without locating the exact threshold for application data,
+since the interpreter also consumes memory.
 
 ## Recommendation
 

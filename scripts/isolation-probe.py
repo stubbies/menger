@@ -29,11 +29,12 @@ print("x"*4096)
 image = sys.argv[1]
 if not re.fullmatch(r"[a-f0-9]{12,64}", image):
     sys.exit("Supply a trusted local hex image ID")
-docker = ["docker", "run", "--pull=never", "--rm", "-i", "--network=none",
+profile = ["--pull=never", "--network=none",
           "--read-only", "--tmpfs=/work:rw,noexec,size=1m,mode=1777",
           "--workdir=/work", "--user=65534:65534", "--cap-drop=ALL",
           "--security-opt=no-new-privileges", "--pids-limit=1", "--cpus=0.5",
           "--memory=64m", "--memory-swap=64m", "--entrypoint=python3", image]
+docker = ["docker", "run", "--rm", "-i", *profile]
 os.environ["MENGER_PROBE"] = "synthetic"
 with tempfile.TemporaryDirectory() as root:
     work = os.path.join(root, "work")
@@ -55,3 +56,47 @@ with tempfile.TemporaryDirectory() as root:
             if name == "host":
                 os.unlink(outside)
                 os.unlink(os.path.join(work, "scratch"))
+
+# Separate containers keep the pressure test out of the startup measurements.
+# Touch each page and retain the buffer. Even without cgroups this is bounded.
+memory_probe = r'''
+import sys
+with open("/sys/fs/cgroup/memory.max") as limit:
+    if limit.read().strip() != "67108864":
+        sys.exit("64 MiB cgroup required")
+size = int(sys.argv[1]) << 20
+print("allocating", flush=True)
+data = bytearray(size)
+for offset in range(0, size, 4096):
+    data[offset] = 1
+print("complete", flush=True)
+'''
+
+
+def check_memory(mib, expect_kill):
+    # Keep the stopped container until Docker reports the reason for exit.
+    cid = subprocess.check_output(
+        ["docker", "create", *profile, "-I", "-c", memory_probe, str(mib)],
+        text=True, timeout=15).strip()
+    if not re.fullmatch(r"[a-f0-9]{64}", cid):
+        sys.exit("Invalid container ID")
+    try:
+        run = subprocess.run(["docker", "start", "-a", cid], text=True,
+                             capture_output=True, timeout=15)
+        state = subprocess.check_output(
+            ["docker", "inspect", "--format",
+             "{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}", cid],
+            text=True, timeout=15).strip()
+        print("memory", mib, "MiB", state, run.stdout.splitlines())
+        expected = ("exited 137 true", ["allocating"]) if expect_kill else (
+            "exited 0 false", ["allocating", "complete"])
+        if (state, run.stdout.splitlines()) != expected:
+            sys.exit("Memory enforcement unconfirmed")
+    finally:
+        subprocess.run(["docker", "rm", "-f", "-v", cid], check=True,
+                       stdout=subprocess.DEVNULL, timeout=15)
+
+
+for _ in range(3):
+    check_memory(16, False)
+    check_memory(96, True)
