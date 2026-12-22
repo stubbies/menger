@@ -177,3 +177,36 @@ func TestBenchmarkUpgrade(t *testing.T) {
 		t.Fatal("lost project")
 	}
 }
+
+func TestScheduleUpgrade(t *testing.T) {
+	home := t.TempDir()
+	ctx := t.Context()
+	db, e := Open(ctx, home)
+	must(t, e)
+	defer db.Close()
+	_, e = migrate(ctx, db, scripts[:7])
+	must(t, e)
+	_, e = db.Exec(`INSERT INTO projects VALUES('p','project','workspace');
+ INSERT INTO benchmark_definitions VALUES('p','d',x'00');
+ INSERT INTO benchmark_studies VALUES('p','s','d',x'01')`)
+	must(t, e)
+	broken := append(slices.Clone(scripts[:7]), scheduleSQL+" INVALID SQL")
+	if n, e := migrate(ctx, db, broken); e == nil || n != 7 {
+		t.Fatal(n, e)
+	}
+	var count int
+	must(t, db.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name IN ('benchmark_schedules','benchmark_baselines')").Scan(&count))
+	if count != 0 {
+		t.Fatal("partial migration")
+	}
+	for range 2 {
+		_, e = Migrate(ctx, db)
+		must(t, e)
+	}
+	must(t, db.Close())
+	db = initialized(t, home)
+	must(t, db.QueryRow("SELECT count(*) FROM benchmark_studies WHERE project='p' AND evidence=x'01'").Scan(&count))
+	if count != 1 {
+		t.Fatal("lost published evidence")
+	}
+}

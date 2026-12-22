@@ -1,4 +1,4 @@
-// Package benchmark validates offline benchmark inputs. It never runs components.
+// Package benchmark validates inputs, runs isolated trials and compares frozen evidence.
 package benchmark
 
 import (
