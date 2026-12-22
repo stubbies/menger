@@ -23,7 +23,7 @@ Version 1 requires integer `version: 1`. Optional `log_level` accepts `debug`,
 `info` (default), `warn` or `error`. Unknown fields, duplicate keys, aliases
 and multiple documents fail validation. Development builds report `dev`.
 
-Run the last command twice. Both runs should report `schema revision 8`.
+Run the last command twice. Both runs should report `schema revision 9`.
 Delete the temporary demo directory after inspecting it. For ordinary use,
 omit the HOME override. The local ledger and migration history reside in
 `~/.local/share/menger/menger.db` on Linux or
@@ -49,7 +49,9 @@ The [benchmark guide](docs/benchmark-validation.md) includes a synthetic
 uppercase task, separate input and answer stores, and an example evidence
 record. Validate the plan offline before initializing a database. Validation
 counts trials without launching any component. See the [paired trial guide](docs/benchmark-trials.md)
-for the internal runner, recovery and comparison APIs.
+for the internal runner, recovery and comparison APIs. The
+[analysis guide](docs/benchmark-analysis.md) covers offline reports,
+replay authorization and independent reproduction.
 
 ## Verify a clean checkout
 

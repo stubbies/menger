@@ -73,6 +73,7 @@ type Dataset struct {
 	pin    Pin
 	split  string
 	order  []string
+	strata map[string]string
 	inputs map[string][]byte
 }
 type Answers struct {
@@ -175,7 +176,7 @@ func (d Definition) Resolve(r io.Reader, inputs, answers string) (Dataset, Answe
 		return Dataset{}, Answers{}, e
 	}
 	defer out.Close()
-	ds := Dataset{pin: d.Dataset, split: d.Schedule.Split, inputs: map[string][]byte{}}
+	ds := Dataset{strata: map[string]string{}, pin: d.Dataset, split: d.Schedule.Split, inputs: map[string][]byte{}}
 	expected := Answers{pin: d.Dataset, values: map[string][]byte{}}
 	remaining := maxDataset
 	for _, c := range m.Cases {
@@ -190,6 +191,7 @@ func (d Definition) Resolve(r io.Reader, inputs, answers string) (Dataset, Answe
 		if c.Split == d.Schedule.Split {
 			ds.order = append(ds.order, c.ID)
 			ds.inputs[c.ID] = input
+			ds.strata[c.ID] = c.Stratum
 			expected.values[c.ID] = answer
 		}
 	}

@@ -39,3 +39,35 @@ jobs:
         if: runner.os == 'Linux'
       - run: go build ./...
       - run: test -z "$(git status --porcelain)"
+      - name: Recompute synthetic comparisons offline
+        env:
+          GOPROXY: "off"
+        run: sh scripts/check-synthetic.sh
+
+  isolation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.x'
+      - name: Prepare pinned Linux runtime and check containment
+        env:
+          IMAGE: python@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
+          MENGER_TEST_SOCKET: /var/run/docker.sock
+        run: |
+          go mod download
+          docker pull --quiet "$IMAGE"
+          MENGER_TEST_IMAGE=$(docker image inspect --format '{{.Id}}' "$IMAGE")
+          export MENGER_TEST_IMAGE
+          test -n "$MENGER_TEST_IMAGE" && test -S "$MENGER_TEST_SOCKET" || {
+            echo "::error::Local Docker image or socket unavailable"
+            exit 1
+          }
+          GOPROXY=off go test -count=1 -timeout 8m ./internal/benchmark -run '^TestDocker' || {
+            echo "::error::Check cgroup v2, CPU, PID, swap, memory and container isolation support"
+            exit 1
+          }
