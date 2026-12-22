@@ -159,4 +159,5 @@ reservations and cascades through retained bytes for the selected project.
 Workspace files and backup copies remain untouched. Logical deletion does
 not securely erase old database pages.
 
+Revision 8 adds [paired trials and baseline pins](benchmark-trials.md).
 See the [local isolation experiment](isolation.md) for runtime limitations.

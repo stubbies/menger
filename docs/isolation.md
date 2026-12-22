@@ -1,6 +1,7 @@
 # Local benchmark isolation study
 
-No execution profile is approved. The benchmark CLI accepts validation only.
+The benchmark CLI accepts validation only. The internal [paired trial runner](benchmark-trials.md)
+requires a separately approved local Docker profile.
 Keep evaluation and evidence reads independent of Docker. Never route a
 benchmark through the ordinary trusted command runner.
 
@@ -66,14 +67,14 @@ since the interpreter also consumes memory.
 
 ## Recommendation
 
-Develop the Docker profile further. It demonstrated three denials absent
+The Docker profile demonstrated three denials absent
 from the host control. Drop capabilities, prevent privilege escalation,
 use a non-root identity, disable networking, expose no host mounts or
 daemon socket and verify resource settings on every launch. The one-task
 profile excludes threaded runtimes. Shared kernel risk, daemon privileges,
 untrusted images, VM configuration and resource exhaustion remain.
-Require bounded streaming, verified inputs, deadlines and cleanup tests
-before enabling a runner. Reject unknown or incomplete profiles.
+The internal runner adds bounded streaming, verified inputs, deadlines
+and cleanup tests. Reject unknown or incomplete profiles.
 
 | Approach | Target hosts and languages | Installation and maintenance |
 | --- | --- | --- |

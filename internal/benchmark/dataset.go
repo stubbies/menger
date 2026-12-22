@@ -70,10 +70,15 @@ func readManifest(r io.Reader, pin Pin) (datasetManifest, error) {
 // Dataset and Answers are held by the controller and verifier respectively.
 // No resolver, ID list, path, digest or answer accompanies the candidate input.
 type Dataset struct {
+	pin    Pin
+	split  string
 	order  []string
 	inputs map[string][]byte
 }
-type Answers struct{ values map[string][]byte }
+type Answers struct {
+	pin    Pin
+	values map[string][]byte
+}
 
 func (d Dataset) IDs() []string                      { return append([]string(nil), d.order...) }
 func (d Dataset) Input(id string) ([]byte, error)    { return copyRecord(d.inputs, id) }
@@ -170,8 +175,8 @@ func (d Definition) Resolve(r io.Reader, inputs, answers string) (Dataset, Answe
 		return Dataset{}, Answers{}, e
 	}
 	defer out.Close()
-	ds := Dataset{inputs: map[string][]byte{}}
-	expected := Answers{values: map[string][]byte{}}
+	ds := Dataset{pin: d.Dataset, split: d.Schedule.Split, inputs: map[string][]byte{}}
+	expected := Answers{pin: d.Dataset, values: map[string][]byte{}}
 	remaining := maxDataset
 	for _, c := range m.Cases {
 		input, e := readRecord(in, c.ID, c.Input, &remaining)

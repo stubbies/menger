@@ -14,6 +14,9 @@ var studyID = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$`)
 // BeginStudy reserves an identity before work starts. A failed publication
 // leaves the reservation active for retry or explicit abandonment.
 func BeginStudy(ctx context.Context, db *sql.DB, project, id string, definition []byte) error {
+	return begin(ctx, db, project, id, definition, nil)
+}
+func begin(ctx context.Context, db *sql.DB, project, id string, definition, plan []byte) error {
 	d, err := ReadDefinition(bytes.NewReader(definition))
 	if err != nil || d.Project != project || !studyID.MatchString(id) {
 		return ErrInvalid
@@ -30,11 +33,16 @@ func BeginStudy(ctx context.Context, db *sql.DB, project, id string, definition 
 	if _, err = tx.ExecContext(ctx, "INSERT INTO benchmark_studies(project,study,definition) VALUES(?,?,?)", project, id, hash); err != nil {
 		return err
 	}
+	if plan != nil {
+		if _, err = tx.ExecContext(ctx, "INSERT INTO benchmark_schedules VALUES(?,?,0,?)", project, id, plan); err != nil {
+			return err
+		}
+	}
 	return tx.Commit()
 }
 
 func AbandonStudy(ctx context.Context, db *sql.DB, project, id string) error {
-	res, err := db.ExecContext(ctx, "DELETE FROM benchmark_studies WHERE project=? AND study=? AND evidence IS NULL", project, id)
+	res, err := db.ExecContext(ctx, "DELETE FROM benchmark_studies WHERE project=? AND study=? AND evidence IS NULL AND NOT EXISTS(SELECT 1 FROM benchmark_schedules WHERE project=? AND study=? AND revision>0)", project, id, project, id)
 	if err != nil {
 		return err
 	}
@@ -47,6 +55,9 @@ func AbandonStudy(ctx context.Context, db *sql.DB, project, id string) error {
 // PublishStudy writes the authoritative v1 snapshot and its indexes atomically.
 // Retention is opt-in by attempt ID. No external files are staged.
 func PublishStudy(ctx context.Context, db *sql.DB, project, id string, evidence []byte, retain map[string][]byte) error {
+	return publish(ctx, db, project, id, evidence, retain, -1)
+}
+func publish(ctx context.Context, db *sql.DB, project, id string, evidence []byte, retain map[string][]byte, revision int) error {
 	s, err := ReadEvidence(bytes.NewReader(evidence), project)
 	if err != nil || s.ID != id {
 		return ErrInvalid
@@ -56,6 +67,13 @@ func PublishStudy(ctx context.Context, db *sql.DB, project, id string, evidence 
 		return err
 	}
 	defer tx.Rollback()
+	var current int
+	if err = tx.QueryRowContext(ctx, "SELECT COALESCE((SELECT revision FROM benchmark_schedules WHERE project=? AND study=?),-1)", project, id).Scan(&current); err != nil {
+		return err
+	}
+	if current != revision {
+		return ErrInvalid
+	}
 	var raw []byte
 	err = tx.QueryRowContext(ctx, `SELECT document FROM benchmark_definitions d JOIN benchmark_studies s
  ON d.project=s.project AND d.digest=s.definition WHERE s.project=? AND s.study=? AND s.evidence IS NULL`, project, id).Scan(&raw)
