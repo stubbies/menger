@@ -55,9 +55,9 @@ func AbandonStudy(ctx context.Context, db *sql.DB, project, id string) error {
 // PublishStudy writes the authoritative v1 snapshot and its indexes atomically.
 // Retention is opt-in by attempt ID. No external files are staged.
 func PublishStudy(ctx context.Context, db *sql.DB, project, id string, evidence []byte, retain map[string][]byte) error {
-	return publish(ctx, db, project, id, evidence, retain, -1)
+	return publish(ctx, db, project, id, evidence, retain, -1, nil)
 }
-func publish(ctx context.Context, db *sql.DB, project, id string, evidence []byte, retain map[string][]byte, revision int) error {
+func publish(ctx context.Context, db *sql.DB, project, id string, evidence []byte, retain map[string][]byte, revision int, expires *int64) error {
 	s, err := ReadEvidence(bytes.NewReader(evidence), project)
 	if err != nil || s.ID != id {
 		return ErrInvalid
@@ -126,7 +126,7 @@ func publish(ctx context.Context, db *sql.DB, project, id string, evidence []byt
 				if total > maxDataset {
 					return ErrInvalid
 				}
-				insert("INSERT INTO benchmark_artifacts VALUES(?,?,?,?)", a.ID, data)
+				insert("INSERT INTO benchmark_artifacts VALUES(?,?,?,?,?)", a.ID, data, expires)
 				stored++
 			}
 			if err != nil {

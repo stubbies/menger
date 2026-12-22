@@ -43,3 +43,16 @@ func TestBenchmarkValidation(t *testing.T) {
 		t.Fatal(a, e)
 	}
 }
+
+func TestReportRequiresProjectAndStudy(t *testing.T) {
+	for _, args := range [][]string{
+		{"benchmark", "report", "--config", "missing", "--study", "study"},
+		{"benchmark", "report", "--project", "project", "--study", "study"},
+		{"benchmark", "report", "--project", "project", "--study", "study", "--config", "missing", "--rerun"},
+	} {
+		var out, diag bytes.Buffer
+		if code := Run(args, &out, &diag, "dev", nil); code != 2 || out.Len() != 0 {
+			t.Fatal(code, out.String())
+		}
+	}
+}

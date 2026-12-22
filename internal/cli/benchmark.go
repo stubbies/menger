@@ -79,3 +79,23 @@ func regularFile(path string) (*os.File, error) {
 	}
 	return f, nil
 }
+
+func benchmarkReport(r request) error {
+	format := r.flags["format"]
+	if r.flags["study"] == "" || format != "" && format != "text" && format != "json" {
+		return usage
+	}
+	var request benchmark.ReplayRequest
+	if name := r.flags["baseline"]; name != "" {
+		baseline, e := benchmark.LoadBaseline(r.ctx, r.db, r.flags["project"], name)
+		if e != nil {
+			return e
+		}
+		request.Baseline = &baseline
+	}
+	result, e := benchmark.Replay(r.ctx, r.db, r.flags["project"], r.flags["study"], request)
+	if e != nil {
+		return e
+	}
+	return result.Report.Write(r.ctx, r.out, format)
+}

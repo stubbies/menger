@@ -1,7 +1,7 @@
 # Paired benchmark trials
 
 The internal Go package `internal/benchmark` supports local trials.
-The CLI still validates plans offline. Validation, evidence reads,
+The CLI validates plans and [reports on sealed evidence](benchmark-analysis.md) offline. Validation, evidence reads,
 baseline loading and comparisons require no Docker installation.
 
 ## Exercise the runner
@@ -70,7 +70,7 @@ verifier pin against the verifier map only.
 ## Schedule and recovery
 
 1. Read the definition, resolve its dataset and migrate SQLite to
-   revision 8. Back up the closed database before upgrading. Restore
+   revision 9. Back up the closed database before upgrading. Restore
    that copy with the prior binary for rollback.
 2. Call `NewSession` with the raw definition, resolved dataset and
    policy. Version 1 accepts one evaluator, cold workspace isolation
@@ -86,7 +86,7 @@ verifier pin against the verifier map only.
    duration, known execution cost and verification intent commit before
    the check. The terminal write records both timings, verdict and charges.
    Use `Session.Receipt` for the charge split and reason. No raw output
-   is retained. The session has one writer. Reload after storage errors.
+   is retained by default. The session has one writer. Reload after storage errors.
 5. `OpenSession` performs no launches. After confirming a crashed worker
    has stopped, `Recover` leaves its incomplete attempt interrupted.
    Calling `Run` explicitly resumes unstarted slots. Only `Retry` adds a

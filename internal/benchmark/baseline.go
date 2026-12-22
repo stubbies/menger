@@ -52,6 +52,7 @@ func (b Baseline) Drift(s *Session) []string {
 	check(slices.Equal(a.Study.Evaluators, c.Study.Evaluators) && a.Policy.Assertion == c.Policy.Assertion && a.Policy.Verification == c.Policy.Verification, "evaluator")
 	check(slices.Equal(a.Metrics, c.Metrics) && a.Margins == c.Margins, "metrics")
 	check(a.Schedule == c.Schedule && a.Limits == c.Limits && slices.Equal(a.Slots, c.Slots), "workload")
+	check(slices.Equal(a.Rules, c.Rules) && reflect.DeepEqual(a.Strata, c.Strata), "analysis_policy")
 	if len(reasons) == 0 && workload(c) != b.Fingerprint {
 		return []string{"fingerprint"}
 	}

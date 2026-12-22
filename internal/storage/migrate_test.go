@@ -210,3 +210,35 @@ func TestScheduleUpgrade(t *testing.T) {
 		t.Fatal("lost published evidence")
 	}
 }
+
+func TestReplayUpgrade(t *testing.T) {
+	home := t.TempDir()
+	ctx := t.Context()
+	db, e := Open(ctx, home)
+	must(t, e)
+	defer db.Close()
+	_, e = migrate(ctx, db, scripts[:8])
+	must(t, e)
+	_, e = db.Exec(`INSERT INTO projects VALUES('p','project','workspace');
+ INSERT INTO benchmark_definitions VALUES('p','d',x'00');
+ INSERT INTO benchmark_studies VALUES('p','s','d',x'01');
+ INSERT INTO benchmark_slots VALUES('p','s','slot','candidate','case',1,0);
+ INSERT INTO benchmark_attempts VALUES('p','s','slot','a',1,'completed');
+ INSERT INTO benchmark_artifacts VALUES('p','s','a',x'02')`)
+	must(t, e)
+	broken := append(slices.Clone(scripts[:8]), replaySQL+" INVALID SQL")
+	if n, e := migrate(ctx, db, broken); e == nil || n != 8 {
+		t.Fatal(n, e)
+	}
+	for range 2 {
+		_, e = Migrate(ctx, db)
+		must(t, e)
+	}
+	must(t, db.Close())
+	db = initialized(t, home)
+	var n int
+	must(t, db.QueryRow("SELECT count(*) FROM benchmark_artifacts WHERE expires_at IS NULL AND content=x'02'").Scan(&n))
+	if n != 1 {
+		t.Fatal("changed prior retention")
+	}
+}

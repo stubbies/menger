@@ -19,6 +19,7 @@ Local commands require --config FILE and an initialized database:
   discover --root DIR [--project ID]
   daemon
 Project commands also require --project ID:
+  benchmark report --study ID [--baseline NAME] [--format text|json]
   run (--label LABEL --check-label CHECK | --task ID) [--artifact FILE] -- PROGRAM [ARG...]
   verify --run ID --verifier NAME [--artifact FILE] -- PROGRAM [ARG...]
   observe --source codex (--label LABEL --check-label CHECK | --task ID) [--artifact FILE]
@@ -46,6 +47,9 @@ func Run(args []string, out, errOut io.Writer, version string, initialize func()
 	}
 	if len(args) > 0 {
 		if args[0] == "benchmark" {
+			if len(args) > 1 && args[1] == "report" {
+				return execute(command{"project study baseline format", false, false, benchmarkReport}, append([]string{"benchmark"}, args[2:]...), out, errOut)
+			}
 			return validateBenchmark(args[1:], out, errOut)
 		}
 		if spec, ok := commands[args[0]]; ok {

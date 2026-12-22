@@ -1,6 +1,6 @@
 # Local benchmark isolation study
 
-The benchmark CLI accepts validation only. The internal [paired trial runner](benchmark-trials.md)
+The benchmark CLI supports offline validation and reporting. The internal [paired trial runner](benchmark-trials.md)
 requires a separately approved local Docker profile.
 Keep evaluation and evidence reads independent of Docker. Never route a
 benchmark through the ordinary trusted command runner.

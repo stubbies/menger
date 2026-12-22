@@ -38,6 +38,8 @@ type Receipt struct {
 
 type journal struct {
 	Version  int
+	Strata   map[string]string `json:",omitempty"`
+	Rules    []Rule            `json:",omitempty"`
 	Policy   Policy
 	Schedule Schedule
 	Metrics  []string
@@ -58,10 +60,13 @@ type Runner interface {
 // Session is a single-writer handle. A stale copy loses the revision check
 // before it can launch work. Reload after any storage or concurrency error.
 type Session struct {
-	db     *sql.DB
-	rev    int
-	j      journal
-	sealed bool
+	db            *sql.DB
+	rev           int
+	j             journal
+	sealed        bool
+	retained      map[string][]byte
+	expires       *int64
+	retainedBytes int
 }
 
 func (s *Session) Slots() []Slot { return slices.Clone(s.j.Slots) }
@@ -153,7 +158,16 @@ func NewSession(ctx context.Context, db *sql.DB, project, id string, raw []byte,
 			return nil, ErrInvalid
 		}
 	}
-	j := journal{Version: 1, Policy: p, Schedule: d.Schedule, Metrics: d.RequiredMetrics, Margins: d.Margins, Limits: d.Limits, Slots: order, Study: header, Receipts: map[string]Receipt{}}
+	rules, err := guardrails(d.RequiredMetrics, d.Margins)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range ds.order {
+		if ds.strata[id] == "" {
+			return nil, ErrInvalid
+		}
+	}
+	j := journal{Version: 1, Strata: ds.strata, Rules: rules, Policy: p, Schedule: d.Schedule, Metrics: d.RequiredMetrics, Margins: d.Margins, Limits: d.Limits, Slots: order, Study: header, Receipts: map[string]Receipt{}}
 	if e = begin(ctx, db, project, id, raw, encoded(j)); e != nil {
 		return nil, e
 	}
@@ -214,10 +228,11 @@ func (s *Session) Seal(ctx context.Context) error {
 		return ErrInvalid
 	}
 	study := s.j.Study
-	if e := publish(ctx, s.db, study.Project, study.ID, encoded(study), nil, s.rev); e != nil {
+	if e := publish(ctx, s.db, study.Project, study.ID, encoded(study), s.retained, s.rev, s.expires); e != nil {
 		return e
 	}
 	s.sealed = true
+	s.retained = nil
 	return nil
 }
 
@@ -264,7 +279,7 @@ func (w Worker) attempt(ctx context.Context, s *Session, i int) error {
 	}
 	j := &s.j
 	h := &j.Study
-	if s.sealed || j.Pending != "" || w.Runner == nil || !w.Runner.approved(*h) || w.Data.pin != h.Dataset || w.Data.split != j.Schedule.Split || len(j.Receipts) >= int(j.Limits.MaxTrials) {
+	if !validRules(*j) || s.sealed || j.Pending != "" || w.Runner == nil || !w.Runner.approved(*h) || w.Data.pin != h.Dataset || w.Data.split != j.Schedule.Split || len(j.Receipts) >= int(j.Limits.MaxTrials) {
 		return ErrInvalid
 	}
 	slot := j.Slots[i]
@@ -308,7 +323,7 @@ func (w Worker) attempt(ctx context.Context, s *Session, i int) error {
 	a.Status = result.Status
 	switch a.Status {
 	case "completed", "failed", "timed_out", "cancelled", "start_failed":
-	case "output_limit", "cleanup_failed":
+	case "output_limit", "cleanup_failed", "isolation_violation":
 		a.Status = "failed"
 	default:
 		a.Status = "failed"
@@ -323,6 +338,12 @@ func (w Worker) attempt(ctx context.Context, s *Session, i int) error {
 	if a.Status == "completed" {
 		artifact := Artifact{id, digest(result.Output), int64(len(result.Output))}
 		a.Artifact = &artifact
+		if s.retained != nil && time.Now().Unix() < *s.expires && s.retainedBytes+len(result.Output) <= maxDataset {
+			data := make([]byte, len(result.Output))
+			copy(data, result.Output)
+			s.retained[id] = data
+			s.retainedBytes += len(data)
+		}
 		// A crash during verification preserves the execution cost and identity.
 		a.Status = "interrupted"
 		a.Measurements.Charges = charges(receipt)
@@ -366,7 +387,7 @@ func (w Worker) attempt(ctx context.Context, s *Session, i int) error {
 	if receipt.Reason == "cancelled" {
 		return context.Canceled
 	}
-	if receipt.Reason == "cleanup_failed" {
+	if receipt.Reason == "cleanup_failed" || receipt.Reason == "isolation_violation" {
 		return ErrInvalid
 	}
 	return ctx.Err()
