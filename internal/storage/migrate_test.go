@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 )
@@ -140,5 +141,39 @@ func TestBootstrapRollback(t *testing.T) {
 	}
 	if _, err = Migrate(t.Context(), db); !errors.Is(err, incompatible) {
 		t.Fatal("newer history accepted", err)
+	}
+}
+
+func TestBenchmarkUpgrade(t *testing.T) {
+	home := t.TempDir()
+	ctx := t.Context()
+	db, e := Open(ctx, home)
+	must(t, e)
+	defer db.Close()
+	_, e = migrate(ctx, db, scripts[:6])
+	must(t, e)
+	_, e = db.Exec("INSERT INTO projects VALUES('old','old','old')")
+	must(t, e)
+	broken := append(slices.Clone(scripts[:6]), benchmarkSQL+" INVALID SQL")
+	if n, e := migrate(ctx, db, broken); e == nil || n != 6 {
+		t.Fatal(n, e)
+	}
+	var count int
+	must(t, db.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name LIKE 'benchmark_%'").Scan(&count))
+	if count != 0 {
+		t.Fatal("partial upgrade")
+	}
+	for range 2 {
+		n, e := Migrate(ctx, db)
+		must(t, e)
+		if n != Revision() {
+			t.Fatal(n)
+		}
+	}
+	must(t, db.Close())
+	db = initialized(t, home)
+	must(t, db.QueryRow("SELECT count(*) FROM projects WHERE id='old'").Scan(&count))
+	if count != 1 {
+		t.Fatal("lost project")
 	}
 }

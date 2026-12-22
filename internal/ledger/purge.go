@@ -21,7 +21,9 @@ func Purge(ctx context.Context, db *sql.DB, p, confirm string) (map[string]int64
 		return nil, e
 	}
 	counts := map[string]int64{}
-	for _, table := range []string{"tasks", "runs", "steps", "events", "evaluations", "measurements", "charges"} {
+	for _, table := range []string{"tasks", "runs", "steps", "events", "evaluations", "measurements", "charges",
+		"benchmark_definitions", "benchmark_studies", "benchmark_pins", "benchmark_slots", "benchmark_attempts",
+		"benchmark_checks", "benchmark_measurements", "benchmark_artifacts"} {
 		var n int64
 		if e = tx.QueryRow("SELECT count(*) FROM "+table+" WHERE project=?", p).Scan(&n); e != nil {
 			return nil, e
@@ -29,7 +31,7 @@ func Purge(ctx context.Context, db *sql.DB, p, confirm string) (map[string]int64
 		counts[table] = n
 	}
 	if confirm != "" {
-		res, e := tx.Exec(`DELETE FROM projects WHERE id=? AND NOT EXISTS(SELECT 1 FROM steps WHERE project=? AND status='running')`, p, p)
+		res, e := tx.Exec(`DELETE FROM projects WHERE id=? AND NOT EXISTS(SELECT 1 FROM steps WHERE project=? AND status='running') AND NOT EXISTS(SELECT 1 FROM benchmark_studies WHERE project=? AND evidence IS NULL)`, p, p, p)
 		if e != nil {
 			return nil, e
 		}

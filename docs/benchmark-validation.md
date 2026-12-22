@@ -101,3 +101,62 @@ digest and an exact declared evaluator pin. Negative checks also identify
 the tested artifact. Evaluator errors and unavailable checks can be recorded
 without an artifact. Validation checks internal consistency. It cannot
 establish that a declared program ran or that a reported measurement is true.
+
+## Offline assertions
+
+The internal Go API `benchmark.Evaluate` takes the assertion explicitly.
+Use an immutable controller snapshot, its recorded artifact ID, SHA-256
+and length, the trusted expected bytes and their independently pinned
+SHA-256, and the declared output ceiling. All modes reject excess output.
+A changed snapshot or invalid expectation yields an evaluator error.
+Candidate mismatches yield a failure. Only fixed reason codes leave the
+evaluator. Duration never changes the verdict.
+
+- `bytes` compares every byte, including whitespace, BOM and final newline.
+- `json` compares whole decoded values. Object order and escaping are
+  immaterial. Array order, types, absent fields and null remain distinct.
+  No Unicode normalization or case folding occurs. Both JSON modes require
+  unique keys, valid UTF-8, at most 24 levels and signed 64-bit integer
+  tokens. Exact comparison preserves integer spelling, including negative
+  zero. Decimal and exponent forms are invalid.
+- `schema` uses the approved expected document (up to 1 MiB) with
+  [jsonschema/v6 v6.0.2](../go.mod). Require the draft 2020-12 URI,
+  assert only date-time and uuid formats and permit at most 32 local
+  definitions. References must be direct `#/$defs/name` pointers. No
+  references within definitions, resource overrides or remote loads.
+  The conservative keyword filter can reject reserved keys in literals.
+  Approve schema complexity separately. Size limits alone cannot bound
+  the CPU cost of combinatorial validation.
+
+Run `go test ./internal/benchmark -run '^$' -bench Schema -benchtime=300ms -count=3`.
+On macOS arm64, Apple M3 Pro, Go 1.27.4, three samples took 101.8,
+104.9 and 81.0 µs per corpus of one valid, one wrong-type and one
+missing-field object including hashing and recompilation for each item.
+These are local observations with no performance threshold.
+
+The [synthetic regression corpus](../internal/benchmark/testdata/regressions.json)
+pairs each historical failure with a control. Run
+`go test ./internal/benchmark -run TestHistoricalRegressions -v`.
+The fault and reason fields describe the faulty model. Every corrected
+model must pass. These development cases never launch a command.
+
+## Evidence storage
+
+Revision 7 adds benchmark tables alongside ordinary usage. Back up the
+closed database before upgrading. For rollback restore that copy with
+the earlier binary. Older binaries reject the new revision.
+
+`BeginStudy` reserves a project and study ID against a validated definition.
+`PublishStudy` verifies pins and writes the frozen v1 snapshot, indexes and
+optional artifact bytes in one transaction. Supply nil for normal operation.
+Explicit retention uses attempt IDs and checks length and digest, with a
+64 MiB total limit. SQLite rollback removes all staged rows on failure.
+Retry publication for that reservation or explicitly call `AbandonStudy`
+after stopping work. `LoadStudy` reads only published snapshots.
+
+Purge preview includes each benchmark table. Confirmation refuses active
+reservations and cascades through retained bytes for the selected project.
+Workspace files and backup copies remain untouched. Logical deletion does
+not securely erase old database pages.
+
+See the [local isolation experiment](isolation.md) for runtime limitations.
