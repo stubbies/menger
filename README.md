@@ -23,7 +23,7 @@ Version 1 requires integer `version: 1`. Optional `log_level` accepts `debug`,
 `info` (default), `warn` or `error`. Unknown fields, duplicate keys, aliases
 and multiple documents fail validation. Development builds report `dev`.
 
-Run the last command twice. Both runs should report `schema revision 6`.
+Run the last command twice. Both runs should report `schema revision 7`.
 Delete the temporary demo directory after inspecting it. For ordinary use,
 omit the HOME override. The local ledger and migration history reside in
 `~/.local/share/menger/menger.db` on Linux or

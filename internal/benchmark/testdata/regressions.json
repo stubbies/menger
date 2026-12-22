@@ -1,0 +1,8 @@
+[
+  {"id":"missing-delimiter","version":"1.0.0","source":"synthetic","split":"development","kind":"command","input":["run","demo"],"expected":"reject","fault":"fail","reason":"mismatch"},
+  {"id":"ordinary-command","version":"1.0.0","source":"synthetic","split":"development","kind":"command","input":["run","--","demo"],"expected":"accept","fault":"pass","reason":"matched"},
+  {"id":"duplicate-turn","version":"1.0.0","source":"synthetic","split":"development","kind":"turn","input":["start","complete","complete"],"expected":"1","fault":"fail","reason":"mismatch"},
+  {"id":"ordinary-turn","version":"1.0.0","source":"synthetic","split":"development","kind":"turn","input":["start","complete"],"expected":"1","fault":"pass","reason":"matched"},
+  {"id":"changed-result","version":"1.0.0","source":"synthetic","split":"development","kind":"artifact","input":["first","other"],"expected":"first","fault":"error","reason":"result_changed"},
+  {"id":"ordinary-result","version":"1.0.0","source":"synthetic","split":"development","kind":"artifact","input":["first","first"],"expected":"first","fault":"pass","reason":"matched"}
+]
