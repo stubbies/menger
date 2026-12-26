@@ -70,7 +70,7 @@ verifier pin against the verifier map only.
 ## Schedule and recovery
 
 1. Read the definition, resolve its dataset and migrate SQLite to
-   revision 10. Back up the closed database before upgrading. Restore
+   revision 11. Back up the closed database before upgrading. Restore
    that copy with the prior binary for rollback.
 2. Call `NewSession` with the raw definition, resolved dataset and
    policy. Version 1 accepts one evaluator, cold workspace isolation
@@ -172,3 +172,76 @@ using `AbandonStudy`. Its ID and allocation remain consumed. If an intent is
 pending, call `Recover` before sealing. Missing comparisons remain incomplete.
 Reopened experiments cannot resume, retry or launch a replay. Use a new
 study and grant for further work.
+
+## Supervised selection and follow-up
+
+Revision 11 adds an append-only project history and attempt bindings.
+Back up the closed database before upgrading. A restore returns both the
+selection and budget reservations to their earlier state. Keep selection
+disabled until you reconcile any later approvals, rollbacks and spending.
+
+The internal Go controller owns operator authentication and the available
+component binaries. Digest comparisons bind an authenticated decision to
+a review. They cannot authenticate the person making it. No CLI command
+automatically enables or modifies a selection.
+
+### Prepare a comparable cohort
+
+Before collecting the proposal baseline, choose a workload definition
+that fixes the task population, input mix and verification policy. Hash its
+canonical bytes with SHA-256. For every attempt, including retries, use
+`ledger.StartMeasured` with the executed component's source digest and
+that workload digest. Use lowercase hexadecimal. Record independent
+verification and charges for every step. A controller must supply truthful
+identities at launch. The ledger cannot detect a change that the controller
+conceals under the same digest.
+
+Choose a fixed baseline window and follow the proposal and bounded experiment
+steps above. Uninstrumented history cannot be retroactively labeled. Set
+`SelectionPolicy` explicitly with the control pin, authority digest, workload
+digest, cohort size (2–10,000 tasks), nonnegative maximum net loss in currency
+millionths and the enable flag. Choose enough tasks for the intended comparison.
+The minimum is an input bound and provides no statistical guarantee.
+
+### Review, activate and roll back
+
+1. Call `ProposeSelection` with the original plan bytes, policy and sealed
+   study. It requires an improved result and a fully verified, priced,
+   matching baseline with exactly the configured task count. Present the
+   returned review and its `ID()` to the operator. A newer proposal supersedes
+   a pending review. Only one selection can be active per project.
+2. Authenticate the operator outside the candidate runtime. Send the exact
+   reviewed ID, authenticated authority digest and explicit decision to
+   `DecideSelection`. Approval requires a future expiry in whole Unix seconds.
+   Denial closes that review.
+3. Call `ActivateSelection` separately with the reviewed ID and current policy.
+   The writer transaction checks expiry, policy, usage evidence and benchmark
+   baseline before recording the activation and task boundary together.
+   Expiry limits the activation opportunity. It does not expire an already
+   active selection.
+4. Resolve the pin with `Selected` before dispatch. Supply the trusted control
+   and current policy. Keep the control available locally. On a mismatch
+   or disabled policy, use the control. After restart, `CurrentReview`
+   recovers the latest review and state.
+5. To revert, call `RollbackSelection` with the project and active review ID.
+   This records a local event without executing either component. Reusing an
+   approval after rollback is prohibited. Project purge removes the history.
+
+### Interpret follow-up evidence
+
+`MonitorSelection` reads the first configured number of new tasks after
+activation in ledger order. It retains all their attempts and checks, including
+failures. Later tasks never replace ineligible tasks. Inspect the returned
+coverage and reason codes. Active work, missing verification, mismatched
+bindings, missing costs or insufficient support prevent a gain claim.
+
+For complete cohorts, gross benefit equals baseline charges less follow-up
+charges. Net benefit also deducts experiment execution, verification, warmups
+and fixed overhead. Compare this with the frozen predicted net range in the
+same currency and category. Only actual charges can yield `observed_gain`.
+Other positive comparisons yield `modeled_gain`. Neither establishes causality.
+
+A completed window with an unresolved failed check or a net loss above
+the approved limit returns `rollback`. A missing check alone is inconclusive.
+Monitoring is read-only. The supervising controller uses the same review ID
+to request rollback and must preserve the evidence before reverting.
