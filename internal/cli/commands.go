@@ -36,20 +36,21 @@ type command struct {
 }
 
 var commands = map[string]command{
-	"daemon":    {"", false, false, serve},
-	"purge":     {"project confirm", true, false, purge},
-	"export":    {"project format", false, false, export},
-	"retries":   {"project from until format", false, false, retryReport},
-	"usage":     {"project from until format", false, false, usageReport},
-	"charge":    {"project step price", true, false, charge},
-	"observe":   {"project label check-label task source artifact", true, false, observe},
-	"inspect":   {"project run", false, false, inspect},
-	"history":   {"project after limit", false, false, history},
-	"reconcile": {"project run", true, false, reconcile},
-	"verify":    {"project run verifier timeout pass-env artifact", true, true, verify},
-	"run":       {"project label check-label task timeout pass-env artifact", true, true, run},
-	"discover":  {"root project", false, false, discover},
-	"project":   {"root name", true, false, register},
+	"daemon":     {"", false, false, serve},
+	"purge":      {"project confirm", true, false, purge},
+	"export":     {"project format", false, false, export},
+	"operations": {"project from until format input-limit fingerprints", false, false, operationReport},
+	"retries":    {"project from until format", false, false, retryReport},
+	"usage":      {"project from until format", false, false, usageReport},
+	"charge":     {"project step price", true, false, charge},
+	"observe":    {"project label check-label task source artifact", true, false, observe},
+	"inspect":    {"project run", false, false, inspect},
+	"history":    {"project after limit", false, false, history},
+	"reconcile":  {"project run", true, false, reconcile},
+	"verify":     {"project run verifier timeout pass-env artifact", true, true, verify},
+	"run":        {"project label check-label task timeout pass-env artifact", true, true, run},
+	"discover":   {"root project", false, false, discover},
+	"project":    {"root name", true, false, register},
 }
 
 var usage = d.New(d.Usage, nil)

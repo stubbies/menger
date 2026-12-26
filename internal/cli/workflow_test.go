@@ -74,6 +74,11 @@ func TestLocalWorkflow(t *testing.T) {
 	if !strings.Contains(act(0, "retries"), "Retried tasks 1/1") {
 		t.Fatal("retry summary")
 	}
+	if !strings.Contains(act(0, "operations", "--input-limit", "10", "--format", "json"), `"measured_input_tokens":null`) {
+		t.Fatal("missing input")
+	}
+	act(2, "operations", "--input-limit", "0")
+	act(2, "operations", "--input-limit", "10", "--fingerprints", "SECRET")
 	act(2, "retries", "--format", "invalid")
 	act(2, "retries", "--from", "invalid")
 	act(2, "retries", "--until", "2024-01-01T00:00:00Z", "--from", "2025-01-01T00:00:00Z")

@@ -85,6 +85,40 @@ JSONL transport during development. Parser checks use synthetic fixtures.
 An observation duration measures ingestion wall time, not historical
 provider runtime. A completed turn never establishes verification.
 
+## Review repeated operations and input volume
+
+Run `"$m" operations --config "$cfg" --project "$p" --input-limit 8000`.
+Choose a positive threshold appropriate to the workload. The command reads
+local observation steps only. It accepts the same first-attempt date window
+as `retries` and supports `--format json` (schema version 1).
+
+Input volume sums reported input tokens across turns, including cached input
+once. It does not measure peak context size. Only complete observations
+strictly above the threshold count toward `complete_above_limit`. The measured
+subtotal includes partial observations and retries. It is null when no
+input was measured and zero when measured values sum to zero. Subtract
+complete and partial counts from observations to find missing inputs.
+
+To check repeats, add `--fingerprints - < operations.tsv`. Supply 1–10,000
+tab-separated rows without a header. Each row contains three fields in order.
+
+1. An observation step ID from the selected project and window (see
+   `export --format jsonl`). Include each selected step at most once.
+2. A project-local fingerprint of the operation, version, normalized inputs
+   and relevant environment, encoded as 64 lowercase hexadecimal digits.
+3. A digest in the same format referencing a reviewed equivalence record
+   for a specific deterministic replacement, or `-` if unavailable.
+   The record should cover behavior, side effects and preconditions.
+   Never use a matching output, raw command or label as proof.
+
+The report groups completed first attempts with matching fingerprints across
+at least two tasks. Find each group by its earliest eligible TSV line
+(numbered from 1). Retries may be necessary and never add support. A
+replacement candidate requires the same evidence reference on every eligible
+row in the group. The operator supplies and verifies that evidence. The
+command does not fetch it, persist fingerprints, launch trials or claim
+savings. Without the flag, repeat detection is disabled.
+
 ## Investigate retries
 
 Run `"$m" retries --config "$cfg" --project "$p"` for a read-only summary.
