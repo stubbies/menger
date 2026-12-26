@@ -265,3 +265,40 @@ func TestExperimentUpgrade(t *testing.T) {
 		t.Fatal(count)
 	}
 }
+
+func TestSelectionUpgradeAndRestore(t *testing.T) {
+	ctx, home := t.Context(), t.TempDir()
+	db, e := Open(ctx, home)
+	must(t, e)
+	_, e = migrate(ctx, db, scripts[:10])
+	must(t, e)
+	_, e = db.Exec("INSERT INTO projects VALUES('prior','prior','prior')")
+	must(t, e)
+	must(t, db.Close())
+	path, e := prepare(home)
+	must(t, e)
+	backup, e := os.ReadFile(path)
+	must(t, e)
+	for range 2 {
+		db = initialized(t, home)
+		var n int
+		must(t, db.QueryRow("SELECT count(*) FROM projects LEFT JOIN selection_history ON id=project WHERE id='prior'").Scan(&n))
+		if n != 1 {
+			t.Fatal(n)
+		}
+		must(t, db.Close())
+		must(t, os.WriteFile(path, backup, 0600))
+		db, e = Open(ctx, home)
+		must(t, e)
+		revision, e := migrate(ctx, db, scripts[:10])
+		must(t, e)
+		if revision != 10 {
+			t.Fatal(revision)
+		}
+		must(t, db.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name='selection_history'").Scan(&n))
+		if n != 0 {
+			t.Fatal("history survived backup restore")
+		}
+		must(t, db.Close())
+	}
+}

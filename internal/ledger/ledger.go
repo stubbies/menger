@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"os"
+	"regexp"
 	"time"
 
 	"github.com/stubbies/menger/internal/contracts"
@@ -31,6 +32,21 @@ type Outcome struct {
 func Now() string { return time.Now().UTC().Format("2006-01-02T15:04:05.000000000Z") }
 
 func Start(ctx context.Context, db *sql.DB, p, task, label, check, role string) (Ref, error) {
+	return start(ctx, db, p, task, label, check, role, "", "")
+}
+
+var bindingDigest = regexp.MustCompile("^[0-9a-f]{64}$")
+
+// StartMeasured commits the exact component and workload digests with launch
+// intent. Historical tasks and uninstrumented retries cannot be tagged later.
+func StartMeasured(ctx context.Context, db *sql.DB, p, task, label, check, role, component, workload string) (Ref, error) {
+	if !bindingDigest.MatchString(component) || !bindingDigest.MatchString(workload) {
+		return Ref{}, Conflict
+	}
+	return start(ctx, db, p, task, label, check, role, component, workload)
+}
+
+func start(ctx context.Context, db *sql.DB, p, task, label, check, role, component, workload string) (Ref, error) {
 	r := Ref{p, task, rand.Text(), rand.Text()}
 	if role != "execute" && role != "observe" {
 		return r, Conflict
@@ -56,6 +72,11 @@ func Start(ctx context.Context, db *sql.DB, p, task, label, check, role string) 
  SELECT ?,?,?,coalesce(max(attempt),0)+1,? FROM runs WHERE project=? AND task=?`, p, r.Task, r.Run, stamp, p, r.Task)
 	if e != nil {
 		return r, e
+	}
+	if component != "" {
+		if _, e = tx.Exec("INSERT INTO attempt_bindings VALUES(?,?,?,?)", p, r.Run, component, workload); e != nil {
+			return r, e
+		}
 	}
 	if e = startStep(tx, r, role, stamp); e != nil {
 		return r, e
