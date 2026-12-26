@@ -8,7 +8,7 @@ import (
 	"github.com/stubbies/menger/internal/report"
 )
 
-func usageReport(r request) error {
+func validateWindow(r request) error {
 	f := r.flags
 	for _, key := range []string{"from", "until"} {
 		if f[key] != "" {
@@ -22,6 +22,32 @@ func usageReport(r request) error {
 	if f["project"] == "" || f["until"] != "" && f["from"] >= f["until"] {
 		return usage
 	}
+	return nil
+}
+
+func retryReport(r request) error {
+	if err := validateWindow(r); err != nil {
+		return err
+	}
+	f := r.flags
+	if f["format"] != "" && f["format"] != "json" && f["format"] != "text" {
+		return usage
+	}
+	v, e := report.Retries(r.ctx, r.db, f["project"], f["from"], f["until"])
+	if e != nil {
+		return e
+	}
+	if f["format"] == "json" {
+		return json.NewEncoder(r.out).Encode(v)
+	}
+	return v.Print(r.out)
+}
+
+func usageReport(r request) error {
+	if err := validateWindow(r); err != nil {
+		return err
+	}
+	f := r.flags
 	v, e := report.Build(r.ctx, r.db, f["project"], f["from"], f["until"])
 	if e != nil {
 		return e

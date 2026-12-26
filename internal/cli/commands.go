@@ -39,6 +39,7 @@ var commands = map[string]command{
 	"daemon":    {"", false, false, serve},
 	"purge":     {"project confirm", true, false, purge},
 	"export":    {"project format", false, false, export},
+	"retries":   {"project from until format", false, false, retryReport},
 	"usage":     {"project from until format", false, false, usageReport},
 	"charge":    {"project step price", true, false, charge},
 	"observe":   {"project label check-label task source artifact", true, false, observe},

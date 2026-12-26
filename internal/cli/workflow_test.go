@@ -63,6 +63,20 @@ func TestLocalWorkflow(t *testing.T) {
 	if !strings.Contains(act(0, "usage", "--format", "json"), `"verified_tasks":1`) {
 		t.Fatal("count")
 	}
+	var retries struct {
+		Version  int `json:"schema_version"`
+		Attempts int `json:"additional_attempts"`
+		Checks   int `json:"verification_steps"`
+	}
+	if e = json.Unmarshal([]byte(act(0, "retries", "--format", "json")), &retries); e != nil || retries.Version != 1 || retries.Attempts != 1 || retries.Checks != 1 {
+		t.Fatal(retries, e)
+	}
+	if !strings.Contains(act(0, "retries"), "Retried tasks 1/1") {
+		t.Fatal("retry summary")
+	}
+	act(2, "retries", "--format", "invalid")
+	act(2, "retries", "--from", "invalid")
+	act(2, "retries", "--until", "2024-01-01T00:00:00Z", "--from", "2025-01-01T00:00:00Z")
 	if n := len(strings.Split(act(0, "export", "--format", "jsonl"), "\n")); n != 3 {
 		t.Fatal(n)
 	}

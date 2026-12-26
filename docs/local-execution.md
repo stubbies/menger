@@ -85,6 +85,28 @@ JSONL transport during development. Parser checks use synthetic fixtures.
 An observation duration measures ingestion wall time, not historical
 provider runtime. A completed turn never establishes verification.
 
+## Investigate retries
+
+Run `"$m" retries --config "$cfg" --project "$p"` for a read-only summary.
+Add `--format json` for the version 1 record. Use `--from` and `--until`
+with RFC 3339 timestamps to select tasks by the start of their first attempt.
+The start is inclusive and the end exclusive. Later attempts on a selected
+task count even when they fall outside that window.
+
+A task with three attempts contributes one retried task and two additional
+attempts. Verification steps have their own count. Active retries count as
+attempts but contribute no duration. The report sums only measured execution
+and observation times on retries. Check `timed_retries` against
+`additional_attempts` for coverage. A null `retry_ms` means no duration was
+measured. A zero is an actual measurement.
+
+Each failure pattern groups execution or observation steps by terminal
+status across all attempts, including the first. A task contributes once to
+`tasks` for each pattern it exhibits and once to `repeated_tasks` if that
+same pattern appears at least twice. Patterns with the most repeated tasks
+appear first. Investigate these patterns before proposing changes. Repeated
+work can be necessary, and the measured time does not establish savings.
+
 ## Accounting and export
 
 Use `charge --config FILE --project ID --step ID --price FILE` with an
