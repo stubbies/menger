@@ -72,6 +72,11 @@ func Replay(ctx context.Context, db *sql.DB, project, id string, q ReplayRequest
 		out.Report, e = analyze(ctx, s, q.Baseline)
 		return out, e
 	}
+	// Experiment grants never authorize another execution. A fresh study
+	// must go through admission even when the previous evidence is sealed.
+	if s.experimentLocked {
+		return out, ErrInvalid
+	}
 	g := q.Grant
 	if g == nil || g.ExternalEffects || g.Project != project || g.Study != id || g.Mode != q.Mode || g.Attempt != q.Attempt || g.NewID != q.NewID || !studyID.MatchString(q.NewID) || !time.Now().Before(g.Until) || s.j.Schedule.Split != "development" {
 		return out, ErrInvalid

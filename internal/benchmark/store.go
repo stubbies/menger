@@ -42,7 +42,8 @@ func begin(ctx context.Context, db *sql.DB, project, id string, definition, plan
 }
 
 func AbandonStudy(ctx context.Context, db *sql.DB, project, id string) error {
-	res, err := db.ExecContext(ctx, "DELETE FROM benchmark_studies WHERE project=? AND study=? AND evidence IS NULL AND NOT EXISTS(SELECT 1 FROM benchmark_schedules WHERE project=? AND study=? AND revision>0)", project, id, project, id)
+	res, err := db.ExecContext(ctx, `DELETE FROM benchmark_studies WHERE project=? AND study=? AND evidence IS NULL AND NOT EXISTS(SELECT 1 FROM benchmark_schedules WHERE project=? AND study=? AND revision>0
+ AND NOT (revision=1 AND EXISTS(SELECT 1 FROM experiment_reservations WHERE project=? AND study=?)))`, project, id, project, id, project, id)
 	if err != nil {
 		return err
 	}

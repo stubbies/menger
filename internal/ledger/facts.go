@@ -27,9 +27,14 @@ type Fact struct {
 	Charges []ChargeFact        `json:"charges"`
 }
 
+// FactReader lets budget admission validate evidence inside its writer transaction.
+type FactReader interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}
+
 // A single SELECT holds one consistent snapshot. Filter on the first attempt,
 // never on individual steps, so retries outside the window remain attributable.
-func Facts(ctx context.Context, db *sql.DB, p, from, until string, emit func(Fact) error) error {
+func Facts(ctx context.Context, db FactReader, p, from, until string, emit func(Fact) error) error {
 	rows, e := db.QueryContext(ctx, `
 SELECT r.task,r.id,s.id,r.attempt,s.role,s.started,s.status,s.duration,s.exit_code,
 coalesce(v.verdict,''),m.samples,coalesce(m.incomplete,0),m.input,m.cached,m.output,m.reasoning,

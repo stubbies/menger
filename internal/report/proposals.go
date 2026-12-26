@@ -3,7 +3,6 @@ package report
 import (
 	"context"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -36,7 +35,7 @@ type Draft struct {
 
 // Hash the same ordered snapshot used for totals. A second query could
 // observe a new retry or charge between computing coverage and binding it.
-func Proposals(ctx context.Context, db *sql.DB, p, from, until string, in io.Reader) (ProposalReport, error) {
+func Proposals(ctx context.Context, db ledger.FactReader, p, from, until string, in io.Reader) (ProposalReport, error) {
 	var plan contracts.ProposalPlan
 	if in != nil {
 		const limit = 65536

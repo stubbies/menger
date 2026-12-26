@@ -113,7 +113,7 @@ func Build(ctx context.Context, db *sql.DB, p, from, until string) (Report, erro
 	return build(ctx, db, p, from, until, nil)
 }
 
-func build(ctx context.Context, db *sql.DB, p, from, until string, visit func(ledger.Fact) error) (Report, error) {
+func build(ctx context.Context, db ledger.FactReader, p, from, until string, visit func(ledger.Fact) error) (Report, error) {
 	r := Report{Version: 1, Project: p, From: from, Until: until, Costs: map[string]*Cost{}, Failures: map[string]int{}}
 	var task, run string
 	var success, first, passed bool

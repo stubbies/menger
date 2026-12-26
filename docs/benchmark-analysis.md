@@ -2,7 +2,7 @@
 
 ## Read a sealed study
 
-Run the following command against initialized revision 9 state with a
+Run the following command against initialized revision 10 state with a
 [paired study](benchmark-trials.md) created by the controller. Use
 `--format json` for the v1 machine report or omit it for text. Add
 `--baseline NAME` to check a fresh study against an earlier pinned control.

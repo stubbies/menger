@@ -60,13 +60,14 @@ type Runner interface {
 // Session is a single-writer handle. A stale copy loses the revision check
 // before it can launch work. Reload after any storage or concurrency error.
 type Session struct {
-	db            *sql.DB
-	rev           int
-	j             journal
-	sealed        bool
-	retained      map[string][]byte
-	expires       *int64
-	retainedBytes int
+	db               *sql.DB
+	rev              int
+	j                journal
+	sealed           bool
+	retained         map[string][]byte
+	expires          *int64
+	retainedBytes    int
+	experimentLocked bool
 }
 
 func (s *Session) Slots() []Slot { return slices.Clone(s.j.Slots) }
@@ -186,8 +187,10 @@ func encoded(v any) []byte {
 func OpenSession(ctx context.Context, db *sql.DB, project, id string) (*Session, error) {
 	s := &Session{db: db}
 	var raw []byte
-	e := db.QueryRowContext(ctx, `SELECT revision,document,evidence IS NOT NULL FROM benchmark_schedules
- JOIN benchmark_studies USING(project,study) WHERE project=? AND study=?`, project, id).Scan(&s.rev, &raw, &s.sealed)
+	e := db.QueryRowContext(ctx, `SELECT revision,document,evidence IS NOT NULL,
+ EXISTS(SELECT 1 FROM experiment_reservations r WHERE r.project=benchmark_schedules.project AND r.study=benchmark_schedules.study)
+ FROM benchmark_schedules
+ JOIN benchmark_studies USING(project,study) WHERE project=? AND study=?`, project, id).Scan(&s.rev, &raw, &s.sealed, &s.experimentLocked)
 	if e != nil {
 		return nil, e
 	}
@@ -279,7 +282,7 @@ func (w Worker) attempt(ctx context.Context, s *Session, i int) error {
 	}
 	j := &s.j
 	h := &j.Study
-	if !validRules(*j) || s.sealed || j.Pending != "" || w.Runner == nil || !w.Runner.approved(*h) || w.Data.pin != h.Dataset || w.Data.split != j.Schedule.Split || len(j.Receipts) >= int(j.Limits.MaxTrials) {
+	if s.experimentLocked || !validRules(*j) || s.sealed || j.Pending != "" || w.Runner == nil || !w.Runner.approved(*h) || w.Data.pin != h.Dataset || w.Data.split != j.Schedule.Split || len(j.Receipts) >= int(j.Limits.MaxTrials) {
 		return ErrInvalid
 	}
 	slot := j.Slots[i]
@@ -313,6 +316,9 @@ func (w Worker) attempt(ctx context.Context, s *Session, i int) error {
 	j.Pending = id
 	j.Receipts[id] = Receipt{Reason: "interrupted"}
 	if e = s.save(ctx); e != nil {
+		return e
+	}
+	if e = ctx.Err(); e != nil {
 		return e
 	}
 	before := w.now()

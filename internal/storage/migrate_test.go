@@ -242,3 +242,26 @@ func TestReplayUpgrade(t *testing.T) {
 		t.Fatal("changed prior retention")
 	}
 }
+
+func TestExperimentUpgrade(t *testing.T) {
+	ctx := t.Context()
+	db, e := Open(ctx, t.TempDir())
+	must(t, e)
+	defer db.Close()
+	_, e = migrate(ctx, db, scripts[:9])
+	must(t, e)
+	_, e = db.Exec("INSERT INTO projects VALUES('prior','prior','prior')")
+	must(t, e)
+	for range 2 {
+		n, e := Migrate(ctx, db)
+		must(t, e)
+		if n != Revision() {
+			t.Fatal(n)
+		}
+	}
+	var count int
+	must(t, db.QueryRow("SELECT count(*) FROM projects LEFT JOIN experiment_reservations ON id=project WHERE id='prior'").Scan(&count))
+	if count != 1 {
+		t.Fatal(count)
+	}
+}

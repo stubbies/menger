@@ -38,7 +38,10 @@ var scheduleSQL string
 //go:embed 009.sql
 var replaySQL string
 
-var scripts = []string{bootstrap, projectsSQL, ledgerSQL, evaluationSQL, usageSQL, chargesSQL, benchmarkSQL, scheduleSQL, replaySQL}
+//go:embed 010.sql
+var experimentSQL string
+
+var scripts = []string{bootstrap, projectsSQL, ledgerSQL, evaluationSQL, usageSQL, chargesSQL, benchmarkSQL, scheduleSQL, replaySQL, experimentSQL}
 
 func Revision() int { return len(scripts) }
 
