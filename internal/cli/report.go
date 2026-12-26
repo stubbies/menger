@@ -98,3 +98,23 @@ func operationReport(r request) error {
 	}
 	return v.Print(r.out)
 }
+
+func proposals(r request) error {
+	if err := validateWindow(r); err != nil {
+		return err
+	}
+	f := r.flags
+	var in io.Reader
+	switch f["plan"] {
+	case "-":
+		in = os.Stdin
+	case "":
+	default:
+		return usage
+	}
+	v, err := report.Proposals(r.ctx, r.db, f["project"], f["from"], f["until"], in)
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(r.out).Encode(v)
+}

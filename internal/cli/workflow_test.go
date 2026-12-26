@@ -63,6 +63,11 @@ func TestLocalWorkflow(t *testing.T) {
 	if !strings.Contains(act(0, "usage", "--format", "json"), `"verified_tasks":1`) {
 		t.Fatal("count")
 	}
+	if !strings.Contains(act(0, "proposals"), `"status":"baseline"`) {
+		t.Fatal("proposal baseline")
+	}
+	act(2, "proposals", "--plan", "SECRET")
+	act(2, "proposals", "--from", "invalid")
 	var retries struct {
 		Version  int `json:"schema_version"`
 		Attempts int `json:"additional_attempts"`

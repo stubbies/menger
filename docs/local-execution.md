@@ -119,6 +119,60 @@ row in the group. The operator supplies and verifies that evidence. The
 command does not fetch it, persist fingerprints, launch trials or claim
 savings. Without the flag, repeat detection is disabled.
 
+## Draft and rank proposals
+
+Run `"$m" proposals --config "$cfg" --project "$p"` to get a version 1 JSON
+baseline. Use the same optional `--from` and `--until` window as `usage`.
+Keep this report private. It includes the project ID, coverage and charges.
+The evidence digest covers ordered ledger facts. The baseline digest also
+binds the project, window, summary and guardrail. Save the report locally
+if you need a record. The command writes nothing to the database.
+
+Copy `baseline_sha256` into a plan like this one. Replace both example
+digests with real values. Use the SHA-256 of the exact planned variant
+specification, including its component versions. Provide 1–100 distinct
+variants in a JSON document of at most 65,536 bytes.
+
+```json
+{
+  "schema_version": 1,
+  "baseline_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cost_basis": "USD/actual",
+  "alternatives": [{
+    "hypothesis": "reduce_retries",
+    "variant_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "low_cost_micros": 700,
+    "high_cost_micros": 1100,
+    "experiment_micros": 100
+  }]
+}
+```
+
+Run the same command with `--plan - < plan.json`. A changed baseline or
+different project invalidates the plan. Pick one currency/category key
+from `usage.costs`. Estimate the entire comparable workload including failed
+attempts and verification, then specify one-time experiment overhead separately.
+For a baseline of 1,000 millionths, this example predicts a net change from
+a loss of 200 to a saving of 200. These bounds reflect operator assumptions.
+They have no statistical confidence level.
+
+Each hypothesis requires supporting evidence.
+
+- `reduce_retries` requires at least one retry.
+- `reduce_input` requires complete input coverage and positive total input.
+- `replace_repeated_operation` requires at least two completed first observations
+  and a `repeat_evidence_sha256` field in the alternative. Supply the digest
+  of reviewed repeat evidence for this baseline and variant. The operator
+  verifies the external record and variant. The command checks digest syntax
+  and never fetches either document.
+
+If any hypothesis lacks support, a step is active, or charges do not cover
+every step, the entire set returns `insufficient_evidence` with null bounds
+in variant digest order. Otherwise the highest lower bound ranks first,
+with ties broken by ascending variant digest. Every draft requires no
+regressions on verified tasks. Drafting never tests, approves or activates
+a variant.
+
 ## Investigate retries
 
 Run `"$m" retries --config "$cfg" --project "$p"` for a read-only summary.
