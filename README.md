@@ -53,6 +53,8 @@ for the internal runner, recovery and comparison APIs. The
 [analysis guide](docs/benchmark-analysis.md) covers offline reports,
 replay authorization and independent reproduction.
 
+See the [supervised formatting experiment](docs/supervised-cycle.md) for a local approval and rollback exercise.
+
 ## Verify a clean checkout
 
 Prepare dependencies with `go mod download`, then run the checks below.
