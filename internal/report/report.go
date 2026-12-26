@@ -110,6 +110,10 @@ func (r *Report) collect(f ledger.Fact) error {
 }
 
 func Build(ctx context.Context, db *sql.DB, p, from, until string) (Report, error) {
+	return build(ctx, db, p, from, until, nil)
+}
+
+func build(ctx context.Context, db ledger.FactReader, p, from, until string, visit func(ledger.Fact) error) (Report, error) {
 	r := Report{Version: 1, Project: p, From: from, Until: until, Costs: map[string]*Cost{}, Failures: map[string]int{}}
 	var task, run string
 	var success, first, passed bool
@@ -126,6 +130,11 @@ func Build(ctx context.Context, db *sql.DB, p, from, until string) (Report, erro
 	}
 	checks := 0
 	e := ledger.Facts(ctx, db, p, from, until, func(f ledger.Fact) error {
+		if visit != nil {
+			if err := visit(f); err != nil {
+				return err
+			}
+		}
 		if f.Run != run {
 			closeRun()
 			run = f.Run

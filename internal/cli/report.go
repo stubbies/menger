@@ -2,6 +2,9 @@ package cli
 
 import (
 	"encoding/json"
+	"io"
+	"os"
+	"strconv"
 	"time"
 
 	"github.com/stubbies/menger/internal/ledger"
@@ -67,4 +70,51 @@ func export(r request) error {
 	}
 	enc := json.NewEncoder(r.out)
 	return ledger.Facts(r.ctx, r.db, r.flags["project"], "", "", func(f ledger.Fact) error { return enc.Encode(f) })
+}
+
+func operationReport(r request) error {
+	if err := validateWindow(r); err != nil {
+		return err
+	}
+	f := r.flags
+	limit, err := strconv.ParseInt(f["input-limit"], 10, 64)
+	if err != nil || limit <= 0 || (f["format"] != "" && f["format"] != "json" && f["format"] != "text") {
+		return usage
+	}
+	var in io.Reader
+	switch f["fingerprints"] {
+	case "-":
+		in = os.Stdin
+	case "":
+	default:
+		return usage
+	}
+	v, err := report.Operations(r.ctx, r.db, f["project"], f["from"], f["until"], limit, in)
+	if err != nil {
+		return err
+	}
+	if f["format"] == "json" {
+		return json.NewEncoder(r.out).Encode(v)
+	}
+	return v.Print(r.out)
+}
+
+func proposals(r request) error {
+	if err := validateWindow(r); err != nil {
+		return err
+	}
+	f := r.flags
+	var in io.Reader
+	switch f["plan"] {
+	case "-":
+		in = os.Stdin
+	case "":
+	default:
+		return usage
+	}
+	v, err := report.Proposals(r.ctx, r.db, f["project"], f["from"], f["until"], in)
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(r.out).Encode(v)
 }

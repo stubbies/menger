@@ -27,6 +27,8 @@ Project commands also require --project ID:
   history [--after CURSOR] [--limit N]
   reconcile --run ID
   charge --step ID --price FILE
+  proposals [--from RFC3339] [--until RFC3339] [--plan -]
+  operations --input-limit N [--fingerprints -] [--from RFC3339] [--until RFC3339] [--format text|json]
   retries [--from RFC3339] [--until RFC3339] [--format text|json]
   usage [--from RFC3339] [--until RFC3339] [--format text|json]
   export --format jsonl
