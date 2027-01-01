@@ -49,7 +49,8 @@ Project commands also require --project ID:
   export --format jsonl
   purge [--confirm ID]
 
-Run and verify accept --timeout DURATION and --pass-env NAME,NAME before --.
+Run and verify accept --cwd DIR within the project, --timeout DURATION
+and --pass-env NAME,NAME before --. Artifact paths are relative to DIR.
 Only run trusted commands. Observe reads JSONL from stdin.`
 
 func Run(args []string, out, errOut io.Writer, version string, initialize func() (int, error)) int {

@@ -38,6 +38,11 @@ func capture(r request, in io.ReadCloser) error {
 	if e != nil {
 		return e
 	}
+	artifact, e := bindArtifact(root, f["artifact"])
+	if e != nil {
+		return e
+	}
+	defer artifact.close()
 	ref := ledger.Ref{Project: f["project"]}
 	if !linked {
 		ref, e = ledger.Start(r.ctx, r.db, f["project"], f["task"], f["label"], f["check-label"], "observe")
@@ -82,7 +87,7 @@ func capture(r request, in io.ReadCloser) error {
 	case c.Incomplete:
 		o.Status = "incomplete"
 	case f["artifact"] != "":
-		o.Digest = digest(root, f["artifact"])
+		o.Digest = artifact.digest()
 		if o.Digest == "" {
 			o.Status = "incomplete"
 		}

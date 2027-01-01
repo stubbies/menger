@@ -39,7 +39,7 @@ assuming the most recent record belongs to your process.
 
 - Registration canonicalizes an existing directory. Discovery chooses the
   nearest registered ancestor, without scanning files. The explicit project
-  ID selects the working directory for execution, regardless of the caller's
+  ID selects the default working directory, regardless of the caller's
   current directory. Repeat registration with the same name to recover an ID.
 - Separate command arguments with a literal `--`. The example explicitly
   invokes a shell for redirection. Menger never interprets shell syntax.
@@ -64,6 +64,49 @@ assuming the most recent record belongs to your process.
   --project ID --run ID` records interruption only if the local writer PID
   has gone away. PID reuse can delay recovery. Never assume a child stopped
   merely because its writer died. No command is replayed automatically.
+
+## Generic CLI adapter
+
+`run` and `verify` use the built-in `generic-cli` adapter, version `1.0.0`.
+It starts the executable after `--` directly and passes each remaining
+argument literally. No Git checkout, shell, plugin or agent is required.
+It measures elapsed time and supports cancellation. Results include status
+and an exit code when available. Token counts and costs remain unknown.
+
+Use `--cwd DIR` before `--` to select an existing directory inside the
+registered workspace. Relative paths start at the project root. Absolute
+paths work too. Menger follows symlinks before evaluating a subsequent
+`..`. Missing components, non-directories and paths that resolve outside
+the workspace are rejected before opening an attempt or check.
+Directory selection does not restrict what a trusted program can access.
+Each invocation defaults to the project root. Resolve `--artifact` relative
+to the selected directory and repeat `--cwd` on the verifier.
+
+With `--artifact`, Menger holds the selected directory open and reads the
+file through that handle. If the directory has been removed or replaced
+when Menger checks it, a successful run is marked `incomplete` and a
+passing verifier is marked `unbound`, even if the new file has identical
+contents.
+
+Continue the [first task](#first-task) example in the same disposable
+workspace. The quotes keep the calling shell from expanding the asterisk.
+
+```sh
+mkdir "$demo/work/copies"
+printf 'hello\n' > "$demo/work/copies/input *.txt"
+"$m" run --config "$cfg" --project "$p" --cwd copies --timeout 5s \
+  --label copy --check-label identical --artifact result.txt \
+  -- cp 'input *.txt' result.txt
+```
+
+Set `run` to the new `run_id`. The comparison gets its own step under
+the same run. A mismatch fails verification even if the copy exited zero.
+
+```sh
+"$m" verify --config "$cfg" --project "$p" --cwd copies --run "$run" \
+  --verifier cmp-v1 --artifact result.txt -- cmp -s 'input *.txt' result.txt
+"$m" inspect --config "$cfg" --project "$p" --run "$run"
+```
 
 ## Observe a supplied stream
 

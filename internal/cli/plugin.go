@@ -72,6 +72,11 @@ func pluginRun(r request) error {
 	if e != nil {
 		return e
 	}
+	artifact, e := bindArtifact(child.Dir, f["artifact"])
+	if e != nil {
+		return e
+	}
+	defer artifact.close()
 	var input []byte
 	if f["input"] != "" {
 		file, e := regularFile(f["input"])
@@ -106,7 +111,7 @@ func pluginRun(r request) error {
 	case e != nil:
 		o.Status = "failed"
 	case f["artifact"] != "":
-		o.Digest = digest(child.Dir, f["artifact"])
+		o.Digest = artifact.digest()
 		if o.Digest == "" {
 			o.Status = "incomplete"
 		}

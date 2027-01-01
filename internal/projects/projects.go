@@ -20,6 +20,10 @@ func canonical(root string) (string, error) {
 	if e != nil {
 		return "", e
 	}
+	return resolveDir(p)
+}
+
+func resolveDir(p string) (string, error) {
 	real, e := filepath.EvalSymlinks(p)
 	if e != nil {
 		return "", e
@@ -80,6 +84,32 @@ func Workspace(ctx context.Context, db *sql.DB, id string) (string, error) {
 		return "", Invalid
 	}
 	return root, nil
+}
+
+// WorkingDir resolves a command directory relative to the registered workspace.
+// Check the resolved path as well, since a local name may be a symlink.
+func WorkingDir(ctx context.Context, db *sql.DB, id, dir string) (string, error) {
+	root, e := Workspace(ctx, db, id)
+	if e != nil || dir == "" {
+		return root, e
+	}
+	if !filepath.IsAbs(dir) {
+		if !filepath.IsLocal(dir) {
+			return "", Invalid
+		}
+		// Join and Abs would collapse ".." before checking whether the
+		// preceding component exists, is a directory or is a symlink.
+		dir = root + string(filepath.Separator) + dir
+	}
+	real, e := resolveDir(dir)
+	if e != nil {
+		return "", Invalid
+	}
+	rel, e := filepath.Rel(root, real)
+	if e != nil || !filepath.IsLocal(rel) {
+		return "", Invalid
+	}
+	return real, nil
 }
 
 // CheckID also works for offline workspaces, including retention requests.

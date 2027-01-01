@@ -36,7 +36,9 @@ require 0600. This boundary assumes trusted processes under the same user.
 If initialization fails, inspect ownership and history before retrying.
 Never discard an existing database to bypass an error.
 
-See [Local execution](docs/local-execution.md) for running, checking and reporting on tasks.
+See [Local execution](docs/local-execution.md) for running, checking and
+reporting on tasks. The [generic CLI adapter](docs/local-execution.md#generic-cli-adapter)
+can run a trusted program in a project subdirectory without a shell or agent.
 
 See [Coding agents and execution hooks](docs/agents.md) for Claude Code,
 Gemini CLI and Codex streams, passive tool callbacks and Codex MCP attribution.

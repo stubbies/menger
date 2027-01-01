@@ -49,8 +49,8 @@ var commands = map[string]command{
 	"inspect":    {"project run", false, false, inspect},
 	"history":    {"project after limit", false, false, history},
 	"reconcile":  {"project run", true, false, reconcile},
-	"verify":     {"project run verifier timeout pass-env artifact", true, true, verify},
-	"run":        {"project label check-label task timeout pass-env artifact hooks", true, true, run},
+	"verify":     {"project run verifier timeout pass-env artifact cwd", true, true, verify},
+	"run":        {"project label check-label task timeout pass-env artifact hooks cwd", true, true, run},
 	"discover":   {"root project", false, false, discover},
 	"project":    {"root name", true, false, register},
 }
