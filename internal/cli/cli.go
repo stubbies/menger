@@ -19,6 +19,8 @@ Local commands require --config FILE and an initialized database:
   discover --root DIR [--project ID]
   daemon
 Project commands also require --project ID:
+  mcp serve [--dir DIR --operations FILE]
+  mcp chatgpt --dir DIR --operations FILE --access FILE
   plugin list --dir DIR
   plugin enable --dir DIR --pin SHA256 --grant ACTION[,ACTION...]
   plugin disable --pin SHA256
@@ -54,6 +56,11 @@ func Run(args []string, out, errOut io.Writer, version string, initialize func()
 		}
 	}
 	if len(args) > 0 {
+		if args[0] == "mcp" && len(args) > 1 {
+			if spec, ok := mcpCommands[args[1]]; ok {
+				return execute(spec, append([]string{"mcp"}, args[2:]...), out, errOut)
+			}
+		}
 		if args[0] == "plugin" && len(args) > 1 {
 			if spec, ok := pluginCommands[args[1]]; ok {
 				return execute(spec, append([]string{"plugin"}, args[2:]...), out, errOut)

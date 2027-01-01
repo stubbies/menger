@@ -46,6 +46,9 @@ to run the built CLI.
 See [Local plugins](docs/plugins.md) to discover, enable, run and disable a
 trusted executable using project-specific grants and JSON-RPC over stdio.
 
+See [MCP tools and workflows](docs/mcp.md) for a project-scoped stdio server,
+verified multi-step operations and optional private ChatGPT access.
+
 ## Validate a benchmark
 
 The [benchmark guide](docs/benchmark-validation.md) includes a synthetic

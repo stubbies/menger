@@ -119,6 +119,12 @@ func (h Host) grants(ctx context.Context, c Candidate, action string) (string, e
 }
 
 func (h Host) Invoke(ctx context.Context, pin, action, input string) (Result, error) {
+	return h.InvokeGuarded(ctx, pin, action, input, nil)
+}
+
+// InvokeGuarded rechecks a caller's additional policy before startup and
+// after negotiation. The caller cannot override project grants.
+func (h Host) InvokeGuarded(ctx context.Context, pin, action, input string, allowed func() bool) (Result, error) {
 	if len(input) > maxFrame || len(action) > 64 {
 		return Result{}, ErrProtocol
 	}
@@ -143,10 +149,13 @@ func (h Host) Invoke(ctx context.Context, pin, action, input string) (Result, er
 		if e != nil {
 			return e
 		}
-		if current != grant {
+		if current != grant || allowed != nil && !allowed() {
 			return ErrDenied
 		}
 		return nil
+	}
+	if allowed != nil && !allowed() {
+		return Result{}, ErrDenied
 	}
 	return c.run(ctx, h.Dir, workspace, &call{
 		frame: msg, authorize: authorize,

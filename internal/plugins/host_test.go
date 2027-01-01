@@ -336,3 +336,20 @@ func BenchmarkDiscover(b *testing.B) {
 		must(b, e)
 	}
 }
+
+func TestCallerGrantRecheckedAfterInitialization(t *testing.T) {
+	h, root := fixture(t)
+	pin := install(t, h, script+"echo '"+success+"'")
+	must(t, h.Enable(t.Context(), pin, []string{"echo"}))
+	checks := 0
+	_, e := h.InvokeGuarded(t.Context(), pin, "echo", "", func() bool {
+		checks++
+		return checks == 1
+	})
+	if e != ErrDenied || checks != 2 {
+		t.Fatal(e, checks)
+	}
+	if _, e = os.Stat(root + "/calls"); !os.IsNotExist(e) {
+		t.Fatal("action invoked after caller grant revoked")
+	}
+}
