@@ -329,3 +329,30 @@ func TestPluginUpgrade(t *testing.T) {
 		t.Fatal("changed prior project or granted access")
 	}
 }
+
+func TestSkillUpgrade(t *testing.T) {
+	ctx := t.Context()
+	db, e := Open(ctx, t.TempDir())
+	must(t, e)
+	defer db.Close()
+	_, e = migrate(ctx, db, scripts[:12])
+	must(t, e)
+	_, e = db.Exec("INSERT INTO projects VALUES('old','prior','root'); INSERT INTO plugin_grants VALUES('old','tool',hex(zeroblob(32)),'check')")
+	must(t, e)
+	if _, e = migrate(ctx, db, append(slices.Clone(scripts[:12]), skillsSQL+"; BROKEN")); e == nil {
+		t.Fatal("failed upgrade committed")
+	}
+	var n int
+	must(t, db.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name='skills'").Scan(&n))
+	if n != 0 {
+		t.Fatal("partial registry")
+	}
+	for range 2 {
+		_, e = Migrate(ctx, db)
+		must(t, e)
+	}
+	must(t, db.QueryRow("SELECT count(*) FROM plugin_grants WHERE project='old' AND NOT EXISTS(SELECT 1 FROM skills)").Scan(&n))
+	if n != 1 {
+		t.Fatal("changed prior grant or populated registry")
+	}
+}

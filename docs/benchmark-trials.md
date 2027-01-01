@@ -70,7 +70,7 @@ verifier pin against the verifier map only.
 ## Schedule and recovery
 
 1. Read the definition, resolve its dataset and migrate SQLite to
-   revision 12. Back up the closed database before upgrading. Restore
+   revision 13. Back up the closed database before upgrading. Restore
    that copy with the prior binary for rollback.
 2. Call `NewSession` with the raw definition, resolved dataset and
    policy. Version 1 accepts one evaluator, cold workspace isolation

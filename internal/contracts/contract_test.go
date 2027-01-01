@@ -16,7 +16,7 @@ func check[T any](t *testing.T, name string, valid, invalid []string) {
 	c.AssertFormat()
 	const base = "https://menger.invalid/schemas/"
 	resources := []string{name}
-	if name == "plugin" {
+	if name == "plugin" || name == "skill" {
 		resources = append(resources, "component")
 	}
 	for _, resource := range resources {

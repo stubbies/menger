@@ -181,17 +181,36 @@ func (op operation) allowed(items []plugins.Candidate) bool {
 	return true
 }
 
-func (s *Server) list(ctx context.Context) ([]object, error) {
-	tools := []object{}
+// AvailableTools reports only operations with every project grant in
+// place. This reads the catalog without starting a session or any plugin.
+func (s *Server) AvailableTools(ctx context.Context) ([]string, error) {
+	if !s.authorized() {
+		return nil, ErrAccess
+	}
+	var names []string
 	if len(s.operations) == 0 {
-		return tools, nil
+		return names, nil
 	}
 	items, e := s.host.List(ctx)
 	if e != nil {
 		return nil, e
 	}
 	for _, op := range s.operations {
-		if !op.allowed(items) {
+		if op.allowed(items) {
+			names = append(names, op.Name)
+		}
+	}
+	return names, nil
+}
+
+func (s *Server) list(ctx context.Context) ([]object, error) {
+	names, e := s.AvailableTools(ctx)
+	if e != nil {
+		return nil, e
+	}
+	tools := []object{}
+	for _, op := range s.operations {
+		if !slices.Contains(names, op.Name) {
 			continue
 		}
 		tools = append(tools, object{

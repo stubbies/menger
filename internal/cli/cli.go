@@ -19,6 +19,12 @@ Local commands require --config FILE and an initialized database:
   discover --root DIR [--project ID]
   daemon
 Project commands also require --project ID:
+  skill register --file FILE
+  skill list
+  skill resolve --id ID --version VERSION
+  skill remove --id ID --version VERSION
+  skill generate --id ID --version VERSION --target codex|claude-code
+    [--dir PLUGINS --operations FILE] [--dest SKILLS_DIR]
   mcp serve [--dir DIR --operations FILE]
   mcp chatgpt --dir DIR --operations FILE --access FILE
   plugin list --dir DIR
@@ -56,14 +62,18 @@ func Run(args []string, out, errOut io.Writer, version string, initialize func()
 		}
 	}
 	if len(args) > 0 {
-		if args[0] == "mcp" && len(args) > 1 {
-			if spec, ok := mcpCommands[args[1]]; ok {
-				return execute(spec, append([]string{"mcp"}, args[2:]...), out, errOut)
+		if len(args) > 1 {
+			var group map[string]command
+			switch args[0] {
+			case "plugin":
+				group = pluginCommands
+			case "mcp":
+				group = mcpCommands
+			case "skill":
+				group = skillCommands
 			}
-		}
-		if args[0] == "plugin" && len(args) > 1 {
-			if spec, ok := pluginCommands[args[1]]; ok {
-				return execute(spec, append([]string{"plugin"}, args[2:]...), out, errOut)
+			if spec, ok := group[args[1]]; ok {
+				return execute(spec, append([]string{args[0]}, args[2:]...), out, errOut)
 			}
 		}
 		if args[0] == "benchmark" {

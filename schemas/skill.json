@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Portable skill v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "component", "description", "instructions", "dependencies", "required_capabilities"],
+  "$defs": {
+    "skillRef": {
+      "$ref": "component.json",
+      "properties": {
+        "id": {"maxLength": 64, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+        "version": {"maxLength": 128}
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "component": {"$ref": "#/$defs/skillRef"},
+    "description": {
+      "type": "string", "maxLength": 1024, "pattern": "\\S",
+      "not": {"pattern": "[\u0000\\r\\n]"}
+    },
+    "instructions": {
+      "type": "string", "maxLength": 32768, "pattern": "\\S",
+      "not": {"pattern": "\u0000"}
+    },
+    "dependencies": {
+      "type": "array", "maxItems": 32, "uniqueItems": true,
+      "items": {"$ref": "#/$defs/skillRef"}
+    },
+    "required_capabilities": {
+      "type": "array", "maxItems": 32, "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,47}(:[a-z][a-z0-9_]{0,47})?$"}
+    }
+  }
+}

@@ -23,7 +23,8 @@ func Purge(ctx context.Context, db *sql.DB, p, confirm string) (map[string]int64
 	counts := map[string]int64{}
 	for _, table := range []string{"tasks", "runs", "steps", "events", "evaluations", "measurements", "charges",
 		"benchmark_definitions", "benchmark_studies", "benchmark_pins", "benchmark_slots", "benchmark_attempts",
-		"benchmark_checks", "benchmark_measurements", "benchmark_artifacts", "benchmark_schedules", "benchmark_baselines", "benchmark_rechecks", "experiment_reservations", "selection_history", "attempt_bindings", "plugin_grants"} {
+		"benchmark_checks", "benchmark_measurements", "benchmark_artifacts", "benchmark_schedules", "benchmark_baselines", "benchmark_rechecks", "experiment_reservations", "selection_history", "attempt_bindings",
+		"plugin_grants", "skills"} {
 		var n int64
 		if e = tx.QueryRow("SELECT count(*) FROM "+table+" WHERE project=?", p).Scan(&n); e != nil {
 			return nil, e

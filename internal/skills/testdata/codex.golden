@@ -1,0 +1,22 @@
+---
+name: "review-patch"
+description: "Check: \"draft\" #1 \\ Δ"
+---
+
+## Required tools
+
+Use the configured Menger MCP server. Stop if a required tool is unavailable or permission is denied.
+
+- `check`
+- `review`
+
+Supply `schema_version` 1 and a string `input`. Check the status of each returned step.
+
+## base@1.0.0
+
+Read base.
+
+## review-patch@1.0.0
+
+Review the patch.
+Keep `code` and **emphasis**.

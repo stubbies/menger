@@ -23,7 +23,7 @@ Version 1 requires integer `version: 1`. Optional `log_level` accepts `debug`,
 `info` (default), `warn` or `error`. Unknown fields, duplicate keys, aliases
 and multiple documents fail validation. Development builds report `dev`.
 
-Run the last command twice. Both runs should report `schema revision 12`.
+Run the last command twice. Both runs should report `schema revision 13`.
 Delete the temporary demo directory after inspecting it. For ordinary use,
 omit the HOME override. The local ledger and migration history reside in
 `~/.local/share/menger/menger.db` on Linux or
@@ -48,6 +48,9 @@ trusted executable using project-specific grants and JSON-RPC over stdio.
 
 See [MCP tools and workflows](docs/mcp.md) for a project-scoped stdio server,
 verified multi-step operations and optional private ChatGPT access.
+
+See [Local skills](docs/skills.md) to register versioned instructions, resolve
+dependencies and preview or install skills for Codex and Claude Code.
 
 ## Validate a benchmark
 

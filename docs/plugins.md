@@ -11,8 +11,8 @@ Review the executable, its interpreter and the workspace before enabling it.
 
 Build the binary and initialize the temporary home in the
 [README](../README.md). For an existing installation, back up the closed
-database before running `init` to upgrade to revision 12. This adds an empty
-project grant table. Restore the backup with the previous binary to roll back.
+database before running `init` to upgrade to revision 13. New installations start
+without any project grants. Restore the backup with the previous binary to roll back.
 
 This example uses a fixed shell responder for a single action with no input.
 Use a JSON parser for real plugins. The example creates a fresh project and
