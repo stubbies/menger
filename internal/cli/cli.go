@@ -19,6 +19,11 @@ Local commands require --config FILE and an initialized database:
   discover --root DIR [--project ID]
   daemon
 Project commands also require --project ID:
+  plugin list --dir DIR
+  plugin enable --dir DIR --pin SHA256 --grant ACTION[,ACTION...]
+  plugin disable --pin SHA256
+  plugin run --dir DIR --pin SHA256 --action ACTION [--input FILE] [--timeout DURATION]
+    (--label LABEL --check-label CHECK | --task ID) [--artifact FILE]
   benchmark report --study ID [--baseline NAME] [--format text|json]
   run (--label LABEL --check-label CHECK | --task ID) [--artifact FILE] -- PROGRAM [ARG...]
   verify --run ID --verifier NAME [--artifact FILE] -- PROGRAM [ARG...]
@@ -49,6 +54,11 @@ func Run(args []string, out, errOut io.Writer, version string, initialize func()
 		}
 	}
 	if len(args) > 0 {
+		if args[0] == "plugin" && len(args) > 1 {
+			if spec, ok := pluginCommands[args[1]]; ok {
+				return execute(spec, append([]string{"plugin"}, args[2:]...), out, errOut)
+			}
+		}
 		if args[0] == "benchmark" {
 			if len(args) > 1 && args[1] == "report" {
 				return execute(command{"project study baseline format", false, false, benchmarkReport}, append([]string{"benchmark"}, args[2:]...), out, errOut)

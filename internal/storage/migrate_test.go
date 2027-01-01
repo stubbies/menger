@@ -302,3 +302,30 @@ func TestSelectionUpgradeAndRestore(t *testing.T) {
 		must(t, db.Close())
 	}
 }
+
+func TestPluginUpgrade(t *testing.T) {
+	ctx := t.Context()
+	db, e := Open(ctx, t.TempDir())
+	must(t, e)
+	defer db.Close()
+	_, e = migrate(ctx, db, scripts[:11])
+	must(t, e)
+	_, e = db.Exec("INSERT INTO projects VALUES('old','prior','root')")
+	must(t, e)
+	if _, e = migrate(ctx, db, append(slices.Clone(scripts[:11]), pluginsSQL+"; BROKEN")); e == nil {
+		t.Fatal("failed upgrade committed")
+	}
+	var n int
+	must(t, db.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name='plugin_grants'").Scan(&n))
+	if n != 0 {
+		t.Fatal("partial grants table")
+	}
+	for range 2 {
+		_, e = Migrate(ctx, db)
+		must(t, e)
+	}
+	must(t, db.QueryRow("SELECT count(*) FROM projects WHERE id='old' AND NOT EXISTS(SELECT 1 FROM plugin_grants)").Scan(&n))
+	if n != 1 {
+		t.Fatal("changed prior project or granted access")
+	}
+}

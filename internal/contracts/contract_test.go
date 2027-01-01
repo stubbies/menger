@@ -3,6 +3,7 @@ package contracts
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"os"
 	"reflect"
 	"testing"
@@ -11,21 +12,27 @@ import (
 )
 
 func check[T any](t *testing.T, name string, valid, invalid []string) {
-	raw, e := os.ReadFile("../../schemas/" + name + ".json")
-	if e != nil {
-		t.Fatal(e)
-	}
 	c := js.NewCompiler()
 	c.AssertFormat()
-	const uri = "urn:menger:schema"
-	doc, e := js.UnmarshalJSON(bytes.NewReader(raw))
-	if e != nil {
-		t.Fatal(e)
+	const base = "https://menger.invalid/schemas/"
+	resources := []string{name}
+	if name == "plugin" {
+		resources = append(resources, "component")
 	}
-	if e = c.AddResource(uri, doc); e != nil {
-		t.Fatal(e)
+	for _, resource := range resources {
+		raw, e := os.ReadFile("../../schemas/" + resource + ".json")
+		if e != nil {
+			t.Fatal(e)
+		}
+		doc, e := js.UnmarshalJSON(bytes.NewReader(raw))
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = c.AddResource(base+resource+".json", doc); e != nil {
+			t.Fatal(e)
+		}
 	}
-	schema, e := c.Compile(uri)
+	schema, e := c.Compile(base + name + ".json")
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -33,9 +40,9 @@ func check[T any](t *testing.T, name string, valid, invalid []string) {
 		for _, s := range fixtures {
 			var record T
 			ok := json.Unmarshal([]byte(s), &record) == nil
-			_, err := fields([]byte(s))
+			validJSON := jsontext.Value(s).IsValid()
 			v, parse := js.UnmarshalJSON(bytes.NewBufferString(s))
-			conforms := err == nil && parse == nil && schema.Validate(v) == nil
+			conforms := validJSON && parse == nil && schema.Validate(v) == nil
 			if ok != want || conforms != want {
 				t.Errorf("%s Go=%v schema=%v want=%v", s, ok, conforms, want)
 			}

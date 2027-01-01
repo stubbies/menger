@@ -23,7 +23,7 @@ Version 1 requires integer `version: 1`. Optional `log_level` accepts `debug`,
 `info` (default), `warn` or `error`. Unknown fields, duplicate keys, aliases
 and multiple documents fail validation. Development builds report `dev`.
 
-Run the last command twice. Both runs should report `schema revision 11`.
+Run the last command twice. Both runs should report `schema revision 12`.
 Delete the temporary demo directory after inspecting it. For ordinary use,
 omit the HOME override. The local ledger and migration history reside in
 `~/.local/share/menger/menger.db` on Linux or
@@ -42,6 +42,9 @@ Results go to stdout. Structured diagnostics on stderr use fixed operation
 and code values. Exit 0 means success, 2 means invalid usage or configuration,
 and 1 means an operational failure or unsuccessful task or check. No model, account or network is needed
 to run the built CLI.
+
+See [Local plugins](docs/plugins.md) to discover, enable, run and disable a
+trusted executable using project-specific grants and JSON-RPC over stdio.
 
 ## Validate a benchmark
 
