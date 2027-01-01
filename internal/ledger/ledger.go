@@ -35,6 +35,11 @@ func Start(ctx context.Context, db *sql.DB, p, task, label, check, role string) 
 	return start(ctx, db, p, task, label, check, role, startOptions{})
 }
 
+// StartCommand binds callback consent to this execution only, before launch.
+func StartCommand(ctx context.Context, db *sql.DB, p, task, label, check string, hooks bool) (Ref, error) {
+	return start(ctx, db, p, task, label, check, "execute", startOptions{hooks: hooks})
+}
+
 var bindingDigest = regexp.MustCompile("^[0-9a-f]{64}$")
 
 // StartMeasured commits the exact component and workload digests with launch
@@ -54,7 +59,7 @@ func StartTool(ctx context.Context, db *sql.DB, p, label, check string) (Ref, er
 
 type startOptions struct {
 	component, workload string
-	tool                bool
+	tool, hooks         bool
 }
 
 func start(ctx context.Context, db *sql.DB, p, task, label, check, role string, options startOptions) (Ref, error) {
@@ -94,6 +99,11 @@ func start(ctx context.Context, db *sql.DB, p, task, label, check, role string, 
 	}
 	if options.tool {
 		if e = appendEvent(tx, r.event("tool.invoked", stamp, nil)); e != nil {
+			return r, e
+		}
+	}
+	if options.hooks {
+		if e = appendEvent(tx, r.event("hook.enabled", stamp, nil)); e != nil {
 			return r, e
 		}
 	}

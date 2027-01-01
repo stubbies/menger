@@ -12,6 +12,30 @@ func EndObservation(ctx context.Context, db *sql.DB, r Ref, o Outcome, source st
 	return e
 }
 
+// Follow the receipt to the first measurement, which can belong to a
+// separate passive attempt. SQLite IS distinguishes missing counts from zero.
+func usageReplay(tx *sql.Tx, project, receipt, source string, t observation.Totals) (bool, error) {
+	var same bool
+	e := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM measurements m
+ WHERE m.project=a.project AND m.run=a.run AND m.step=a.step AND m.source=?
+ AND m.samples=? AND m.incomplete=?
+ AND m.input IS ? AND m.cached IS ? AND m.output IS ? AND m.reasoning IS ?
+ AND m.input_seen=? AND m.cached_seen=? AND m.output_seen=? AND m.reasoning_seen=?)
+ FROM events a WHERE a.project=? AND a.id=? AND a.kind='client.usage'`,
+		source, t.Samples, t.Incomplete, t.Values[0], t.Values[1], t.Values[2], t.Values[3],
+		t.Seen[0], t.Seen[1], t.Seen[2], t.Seen[3], project, receipt).Scan(&same)
+	if e == sql.ErrNoRows {
+		return false, nil
+	}
+	if e != nil {
+		return false, e
+	}
+	if !same {
+		return false, Conflict
+	}
+	return true, nil
+}
+
 // RecordObservation finishes a passive attempt or, when only the project
 // is supplied, annotates a checked tool execution. Never update an existing
 // execution, evaluation, charge or measurement from client input.
@@ -39,6 +63,29 @@ func RecordObservation(ctx context.Context, db *sql.DB, r Ref, o Outcome, source
 			call = nil
 		}
 	}
+	var receipt string
+	var replay bool
+	if call != nil {
+		receipt = "client.usage." + call.Run
+		replay, e = usageReplay(tx, r.Project, receipt, source, t)
+		if e == Conflict && !linked {
+			// A passive import already opened an attempt before reading stdin.
+			// Close it without accepting the conflicting measurement or artifact.
+			if e = finish(tx, r, Outcome{Status: "incomplete", Duration: o.Duration}); e != nil {
+				return r, e
+			}
+			if e = appendEvent(tx, r.event("client.conflict", Now(), nil)); e != nil {
+				return r, e
+			}
+			if e = tx.Commit(); e != nil {
+				return r, e
+			}
+			return r, Conflict
+		}
+		if e != nil {
+			return r, e
+		}
+	}
 	if linked {
 		if call == nil {
 			return r, Conflict
@@ -54,7 +101,7 @@ func RecordObservation(ctx context.Context, db *sql.DB, r Ref, o Outcome, source
 		var prior string
 		e = tx.QueryRow("SELECT kind FROM events WHERE project=? AND id=?", r.Project, v.ID).Scan(&prior)
 		if e == nil {
-			if prior != v.Kind {
+			if prior != v.Kind || !replay {
 				return r, Conflict
 			}
 			return r, nil
@@ -72,18 +119,14 @@ func RecordObservation(ctx context.Context, db *sql.DB, r Ref, o Outcome, source
 	if call != nil {
 		// Passive and cooperative copies share one project-local receipt.
 		// Keep the first attribution stable even after accounting has run.
-		v := r.event("client.usage", Now(), nil)
-		v.ID = "client.usage." + call.Run
-		var seen bool
-		if e = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM events WHERE project=? AND id=?)", r.Project, v.ID).Scan(&seen); e != nil {
-			return r, e
-		}
-		if seen {
+		if replay {
 			if e = appendEvent(tx, r.event("client.overlap", Now(), nil)); e != nil {
 				return r, e
 			}
 			return r, tx.Commit()
 		}
+		v := r.event("client.usage", Now(), nil)
+		v.ID = receipt
 		if e = appendEvent(tx, v); e != nil {
 			return r, e
 		}

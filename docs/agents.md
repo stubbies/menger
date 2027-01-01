@@ -78,6 +78,9 @@ exec /absolute/path/menger hook --config /absolute/path/config.yaml \
 Start the trusted client under `run --hooks v1`. The child receives
 `MENGER_RUN_ID`. Make sure the client passes it to the script. The project
 and run select the original execution step, including its task and attempt.
+The ledger records `hook.enabled` when the run starts. Only that attempt
+accepts callbacks. Retries need their own `--hooks v1` flag. Runs created
+before this marker was introduced ignore new callbacks.
 Use the normal [run environment allowlist](local-execution.md#first-task)
 and keep client output private. This offline child simulates both callbacks.
 
@@ -142,11 +145,16 @@ These events use local receipt times. Cancellation before a complete tool
 reference arrives leaves the original tool history alone.
 
 One transaction reserves `client.usage` for the first import of that
-checked call. Repeating a linked result with the same status is a no-op,
-even if counts change. A conflicting status is rejected. A separate passive
-import creates its own attempt. When both streams identify the same single
-call, the later attribution shows `client.overlap` and contributes no extra
-usage. Partial streams without that reference cannot be reconciled. Use
+checked call. A linked replay must match the earlier linked status and
+the original token counts and coverage. Exact replays are a no-op. Missing
+counts differ from zero. A conflicting linked import leaves history unchanged.
+
+A separate passive import creates its own attempt. When both streams
+identify the same single call and agree on usage, the later attribution
+shows `client.overlap` and contributes no extra usage. A conflicting passive
+import closes its new attempt as incomplete with `client.conflict`. Both
+paths reject conflicting usage with exit code 2 and preserve the original
+measurement. Partial streams without that reference cannot be reconciled. Use
 only one import path for them. Linked usage appears under the execution
 step in `usage`. The `operations` report covers passive observation steps.
 

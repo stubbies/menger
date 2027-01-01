@@ -143,6 +143,14 @@ func TestCooperativeOverlap(t *testing.T) {
 		if !passiveFirst && feed(r, data) != nil {
 			t.Fatal("passive")
 		}
+		for _, change := range []string{
+			`"input_tokens":11`, `"input_tokens":null`, `"input_tokens":10,"output_tokens":0`,
+			`"input_tokens":10,"cached_input_tokens":1`, `"input_tokens":10,"reasoning_output_tokens":0`,
+		} {
+			if feed(linked, strings.Replace(data, `"input_tokens":10`, change, 1)) != usage {
+				t.Fatal("accepted conflicting usage", change)
+			}
+		}
 		var n, sum int
 		if e := r.db.QueryRow("SELECT count(*),sum(input) FROM measurements").Scan(&n, &sum); e != nil || n != 1 || sum != 10 {
 			t.Fatal(e, n, sum)
@@ -159,6 +167,52 @@ func TestCooperativeOverlap(t *testing.T) {
 		ev, e := ledger.Inspect(r.ctx, r.db, ref.Project, ref.Run)
 		if e != nil || len(ev) != 7 || ev[5].Kind != "client.completed" {
 			t.Fatal(e, ev)
+		}
+	}
+}
+
+func TestConflictingOverlap(t *testing.T) {
+	for _, passiveFirst := range []bool{false, true} {
+		r := setup(t)
+		ref, prefix := checkedStream(t, r)
+		r.flags["source"] = "codex"
+		linked := r
+		linked.flags = map[string]string{"project": ref.Project, "link": "mcp", "source": "codex"}
+		first, second := linked, r
+		if passiveFirst {
+			first, second = r, linked
+		}
+		unknown := prefix + `{"type":"turn.completed"}` + "\n"
+		zero := prefix + `{"type":"turn.completed","usage":{"input_tokens":0}}` + "\n"
+		if e := feed(first, unknown); e != nil {
+			t.Fatal(e)
+		}
+		if e := feed(second, zero); e != usage {
+			t.Fatal("missing count replaced with zero", e)
+		}
+		events, e := ledger.Inspect(r.ctx, r.db, ref.Project, ref.Run)
+		if e != nil || events[len(events)-1].Kind == "client.overlap" {
+			t.Fatal(e, events)
+		}
+		if passiveFirst && len(events) != 5 {
+			t.Fatal("conflict changed tool history", events)
+		}
+		if e = feed(linked, unknown); e != nil {
+			t.Fatal("matching replay after conflict", e)
+		}
+		h, e := ledger.History(r.ctx, r.db, ref.Project, 0, 10)
+		if e != nil || len(h) != 2 || h[0].Verdict != "verified" {
+			t.Fatal(e, h)
+		}
+		if !passiveFirst {
+			events, e = ledger.Inspect(r.ctx, r.db, ref.Project, h[1].Run)
+			if e != nil || h[1].Status != "incomplete" || events[len(events)-1].Kind != "client.conflict" {
+				t.Fatal(e, h, events)
+			}
+		}
+		var count, known int
+		if e = r.db.QueryRow("SELECT count(*),count(input) FROM measurements").Scan(&count, &known); e != nil || count != 1 || known != 0 {
+			t.Fatal(e, count, known)
 		}
 	}
 }

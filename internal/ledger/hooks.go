@@ -17,8 +17,9 @@ func Hook(ctx context.Context, db *sql.DB, project, run, source, call, kind stri
 	defer tx.Rollback()
 	r := Ref{Project: project, Run: run}
 	var active bool
-	e = tx.QueryRow(`SELECT task,s.id,s.status='running' FROM runs r JOIN steps s
- ON s.project=r.project AND s.run=r.id WHERE r.project=? AND r.id=? AND s.role='execute'`, project, run).Scan(&r.Task, &r.Step, &active)
+	e = tx.QueryRow(`SELECT a.task,s.id,s.status='running' FROM events a JOIN steps s
+ ON s.project=a.project AND s.run=a.run AND s.id=a.step
+ WHERE a.project=? AND a.run=? AND a.kind='hook.enabled' AND s.role='execute'`, project, run).Scan(&r.Task, &r.Step, &active)
 	if e != nil {
 		return e
 	}

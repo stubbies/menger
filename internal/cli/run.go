@@ -72,14 +72,15 @@ func run(r request) error {
 	if f["hooks"] != "" && f["hooks"] != "v1" {
 		return usage
 	}
-	ref, e := ledger.Start(r.ctx, r.db, f["project"], f["task"], f["label"], f["check-label"], "execute")
+	hooks := f["hooks"] == "v1"
+	ref, e := ledger.StartCommand(r.ctx, r.db, f["project"], f["task"], f["label"], f["check-label"], hooks)
 	if e != nil {
 		if e == ledger.Conflict {
 			return usage
 		}
 		return d.New(d.Storage, e)
 	}
-	if f["hooks"] == "v1" {
+	if hooks {
 		c.HookRun = ref.Run
 	}
 	o := execution.Run(r.ctx, c)

@@ -58,10 +58,10 @@ func TestPassiveHooks(t *testing.T) {
 		t.Fatal(e, out.String(), diag.String())
 	}
 	events, e := ledger.Inspect(t.Context(), db, p, v.Run)
-	if e != nil || len(events) != 5 {
+	if e != nil || len(events) != 6 {
 		t.Fatal(e, events)
 	}
-	for i, k := range []string{"execute.started", "hook.started", "hook.cancelled", "hook.gap", "execute.failed"} {
+	for i, k := range []string{"execute.started", "hook.enabled", "hook.started", "hook.cancelled", "hook.gap", "execute.failed"} {
 		if events[i].Kind != k || *events[i].StepID != *events[0].StepID || events[i].TaskID != events[0].TaskID {
 			t.Fatal(events)
 		}
