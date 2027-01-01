@@ -57,6 +57,8 @@ cancels any active work.
 The last response should have `isError: false` and two verified entries in
 `structuredContent.steps`. Copy a returned run ID into `run` and inspect
 the corresponding execution and independent check locally.
+See [Codex attribution](agents.md#link-a-codex-task-to-an-approved-tool)
+to attach one client turn to a checked single-step call.
 
 ```sh
 "$m" inspect --config "$cfg" --project "$p" --run "$run"

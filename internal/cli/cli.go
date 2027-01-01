@@ -33,9 +33,11 @@ Project commands also require --project ID:
   plugin run --dir DIR --pin SHA256 --action ACTION [--input FILE] [--timeout DURATION]
     (--label LABEL --check-label CHECK | --task ID) [--artifact FILE]
   benchmark report --study ID [--baseline NAME] [--format text|json]
-  run (--label LABEL --check-label CHECK | --task ID) [--artifact FILE] -- PROGRAM [ARG...]
+  hook --source codex|claude-code --run ID
+  run [--hooks v1] (--label LABEL --check-label CHECK | --task ID) [--artifact FILE] -- PROGRAM [ARG...]
   verify --run ID --verifier NAME [--artifact FILE] -- PROGRAM [ARG...]
-  observe --source codex (--label LABEL --check-label CHECK | --task ID) [--artifact FILE]
+  observe --source codex --link mcp
+  observe --source codex|claude-code|gemini (--label LABEL --check-label CHECK | --task ID) [--artifact FILE]
   inspect --run ID
   history [--after CURSOR] [--limit N]
   reconcile --run ID
@@ -62,6 +64,12 @@ func Run(args []string, out, errOut io.Writer, version string, initialize func()
 		}
 	}
 	if len(args) > 0 {
+		// Exit 2 and stdout can be control signals in native hook protocols.
+		// Never send decisions or propagate a passive recording failure.
+		if args[0] == "hook" {
+			execute(commands["hook"], args, io.Discard, io.Discard)
+			return 0
+		}
 		if len(args) > 1 {
 			var group map[string]command
 			switch args[0] {

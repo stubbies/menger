@@ -77,7 +77,7 @@ func (s *Server) runStep(ctx context.Context, name string, step step, input stri
 	}
 	db := s.host.DB
 	const verifier = "mcp-exact-v1"
-	ref, e := ledger.Start(ctx, db, s.host.Project, "", fmt.Sprintf("%s.%d", name, index), verifier, "execute")
+	ref, e := ledger.StartTool(ctx, db, s.host.Project, fmt.Sprintf("%s.%d", name, index), verifier)
 	if e != nil {
 		return v
 	}

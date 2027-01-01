@@ -15,6 +15,7 @@ import (
 
 type Request struct {
 	Dir        string
+	HookRun    string
 	Args, Pass []string
 	Out, Err   io.Writer
 	Timeout    time.Duration
@@ -46,6 +47,9 @@ func (r Request) command() (*exec.Cmd, error) {
 		if v, ok := os.LookupEnv(k); ok {
 			cmd.Env = append(cmd.Env, k+"="+v)
 		}
+	}
+	if r.HookRun != "" {
+		cmd.Env = append(cmd.Env, "MENGER_RUN_ID="+r.HookRun)
 	}
 	return cmd, nil
 }

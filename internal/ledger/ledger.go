@@ -32,7 +32,7 @@ type Outcome struct {
 func Now() string { return time.Now().UTC().Format("2006-01-02T15:04:05.000000000Z") }
 
 func Start(ctx context.Context, db *sql.DB, p, task, label, check, role string) (Ref, error) {
-	return start(ctx, db, p, task, label, check, role, "", "")
+	return start(ctx, db, p, task, label, check, role, startOptions{})
 }
 
 var bindingDigest = regexp.MustCompile("^[0-9a-f]{64}$")
@@ -43,10 +43,21 @@ func StartMeasured(ctx context.Context, db *sql.DB, p, task, label, check, role,
 	if !bindingDigest.MatchString(component) || !bindingDigest.MatchString(workload) {
 		return Ref{}, Conflict
 	}
-	return start(ctx, db, p, task, label, check, role, component, workload)
+	return start(ctx, db, p, task, label, check, role, startOptions{component: component, workload: workload})
 }
 
-func start(ctx context.Context, db *sql.DB, p, task, label, check, role, component, workload string) (Ref, error) {
+// StartTool records the origin atomically. User-supplied labels alone
+// cannot make an ordinary execution eligible for client attribution.
+func StartTool(ctx context.Context, db *sql.DB, p, label, check string) (Ref, error) {
+	return start(ctx, db, p, "", label, check, "execute", startOptions{tool: true})
+}
+
+type startOptions struct {
+	component, workload string
+	tool                bool
+}
+
+func start(ctx context.Context, db *sql.DB, p, task, label, check, role string, options startOptions) (Ref, error) {
 	r := Ref{p, task, rand.Text(), rand.Text()}
 	if role != "execute" && role != "observe" {
 		return r, Conflict
@@ -73,13 +84,18 @@ func start(ctx context.Context, db *sql.DB, p, task, label, check, role, compone
 	if e != nil {
 		return r, e
 	}
-	if component != "" {
-		if _, e = tx.Exec("INSERT INTO attempt_bindings VALUES(?,?,?,?)", p, r.Run, component, workload); e != nil {
+	if options.component != "" {
+		if _, e = tx.Exec("INSERT INTO attempt_bindings VALUES(?,?,?,?)", p, r.Run, options.component, options.workload); e != nil {
 			return r, e
 		}
 	}
 	if e = startStep(tx, r, role, stamp); e != nil {
 		return r, e
+	}
+	if options.tool {
+		if e = appendEvent(tx, r.event("tool.invoked", stamp, nil)); e != nil {
+			return r, e
+		}
 	}
 	return r, tx.Commit()
 }

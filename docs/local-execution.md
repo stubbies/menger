@@ -79,8 +79,10 @@ printf '%s\n' '{"type":"turn.started"}' \
 
 Feed one newline-terminated stream per invocation. A line may contain up
 to 1 MiB before the newline. Unknown event types, malformed records and
-partial frames can make coverage incomplete. Item content and thread IDs
-are discarded. No session directory is read. CLI 0.179.0 advertised the
+partial frames can make coverage incomplete. Raw item content and thread IDs
+are discarded. The [agent guide](agents.md) covers matching local tool
+references, Claude Code and Gemini CLI, and opt-in command hooks.
+No session directory is read. CLI 0.179.0 advertised the
 JSONL transport during development. Parser checks use synthetic fixtures.
 An observation duration measures ingestion wall time, not historical
 provider runtime. A completed turn never establishes verification.

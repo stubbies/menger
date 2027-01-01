@@ -38,9 +38,13 @@ Never discard an existing database to bypass an error.
 
 See [Local execution](docs/local-execution.md) for running, checking and reporting on tasks.
 
+See [Coding agents and execution hooks](docs/agents.md) for Claude Code,
+Gemini CLI and Codex streams, passive tool callbacks and Codex MCP attribution.
+
 Results go to stdout. Structured diagnostics on stderr use fixed operation
 and code values. Exit 0 means success, 2 means invalid usage or configuration,
-and 1 means an operational failure or unsuccessful task or check. No model, account or network is needed
+and 1 means an operational failure or unsuccessful task or check. The passive
+`hook` command always exits zero and stays silent. No model, account or network is needed
 to run the built CLI.
 
 See [Local plugins](docs/plugins.md) to discover, enable, run and disable a

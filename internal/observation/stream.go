@@ -72,3 +72,9 @@ func Read(ctx context.Context, in io.ReadCloser, decode Decoder, sink Sink) (c C
 		c.Accepted++
 	}
 }
+
+// ToolCall carries only a local operation and the host's opaque references.
+// A client claim must be checked against the selected project's ledger.
+type ToolCall struct {
+	Name, Task, Run, Step, Check string
+}

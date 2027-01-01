@@ -69,12 +69,18 @@ func run(r request) error {
 		return e
 	}
 	f := r.flags
+	if f["hooks"] != "" && f["hooks"] != "v1" {
+		return usage
+	}
 	ref, e := ledger.Start(r.ctx, r.db, f["project"], f["task"], f["label"], f["check-label"], "execute")
 	if e != nil {
 		if e == ledger.Conflict {
 			return usage
 		}
 		return d.New(d.Storage, e)
+	}
+	if f["hooks"] == "v1" {
+		c.HookRun = ref.Run
 	}
 	o := execution.Run(r.ctx, c)
 	if o.Status == "completed" && f["artifact"] != "" {
