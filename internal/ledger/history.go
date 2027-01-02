@@ -43,14 +43,16 @@ func History(ctx context.Context, db *sql.DB, p string, after int64, limit int) 
 }
 
 type Detail struct {
+	Model           *Model `json:"inference,omitempty"`
 	contracts.Event `json:"event"`
 	Verdict         string `json:"verdict,omitempty"`
 	Exit            *int   `json:"exit_code,omitempty"`
 }
 
 func Inspect(ctx context.Context, db *sql.DB, p, run string) ([]Detail, error) {
-	rows, e := db.QueryContext(ctx, `SELECT e.task,e.step,e.id,e.kind,e.occurred,e.duration,coalesce(v.verdict,''),s.exit_code
+	rows, e := db.QueryContext(ctx, `SELECT e.task,e.step,e.id,e.kind,e.occurred,e.duration,coalesce(v.verdict,''),s.exit_code,coalesce(i.provider,''),coalesce(i.model,''),coalesce(i.digest,''),coalesce(i.pin,'')
 FROM events e JOIN steps s ON s.project=e.project AND s.run=e.run AND s.id=e.step
+LEFT JOIN inference_attempts i ON i.project=e.project AND i.run=e.run AND i.step=e.step AND e.kind='execute.started'
 LEFT JOIN evaluations v ON v.project=e.project AND v.run=e.run AND v.step=e.step
 WHERE e.project=? AND e.run=? ORDER BY e.seq`, p, run)
 	if e != nil {
@@ -60,11 +62,15 @@ WHERE e.project=? AND e.run=? ORDER BY e.seq`, p, run)
 	var out []Detail
 	for rows.Next() {
 		var v Detail
+		var model Model
 		v.SchemaVersion = 1
 		v.ProjectID = p
 		v.RunID = run
-		if e = rows.Scan(&v.TaskID, &v.StepID, &v.ID, &v.Kind, &v.OccurredAt, &v.DurationMs, &v.Verdict, &v.Exit); e != nil {
+		if e = rows.Scan(&v.TaskID, &v.StepID, &v.ID, &v.Kind, &v.OccurredAt, &v.DurationMs, &v.Verdict, &v.Exit, &model.Provider, &model.Name, &model.ModelDigest, &model.Pin); e != nil {
 			return nil, e
+		}
+		if model.Pin != "" {
+			v.Model = &model
 		}
 		out = append(out, v)
 	}

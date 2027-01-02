@@ -19,6 +19,10 @@ Local commands require --config FILE and an initialized database:
   discover --root DIR [--project ID]
   daemon
 Project commands also require --project ID:
+  provider enable --file GRANT
+  provider disable --pin SHA256
+  infer --grant FILE --prompt FILE --artifact NEW_FILE --max-output-tokens N [--format text]
+    (--label LABEL --check-label CHECK | --task ID)
   skill register --file FILE
   skill list
   skill resolve --id ID --version VERSION
@@ -74,6 +78,8 @@ func Run(args []string, out, errOut io.Writer, version string, initialize func()
 		if len(args) > 1 {
 			var group map[string]command
 			switch args[0] {
+			case "provider":
+				group = providerCommands
 			case "plugin":
 				group = pluginCommands
 			case "mcp":

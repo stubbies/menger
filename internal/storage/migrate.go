@@ -50,7 +50,10 @@ var pluginsSQL string
 //go:embed 013.sql
 var skillsSQL string
 
-var scripts = []string{bootstrap, projectsSQL, ledgerSQL, evaluationSQL, usageSQL, chargesSQL, benchmarkSQL, scheduleSQL, replaySQL, experimentSQL, selectionSQL, pluginsSQL, skillsSQL}
+//go:embed 014.sql
+var inferenceSQL string
+
+var scripts = []string{bootstrap, projectsSQL, ledgerSQL, evaluationSQL, usageSQL, chargesSQL, benchmarkSQL, scheduleSQL, replaySQL, experimentSQL, selectionSQL, pluginsSQL, skillsSQL, inferenceSQL}
 
 func Revision() int { return len(scripts) }
 

@@ -36,6 +36,7 @@ type command struct {
 }
 
 var commands = map[string]command{
+	"infer":      {"project label check-label task grant prompt artifact max-output-tokens format", true, false, infer},
 	"daemon":     {"", false, false, serve},
 	"purge":      {"project confirm", true, false, purge},
 	"export":     {"project format", false, false, export},

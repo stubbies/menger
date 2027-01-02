@@ -23,7 +23,7 @@ Version 1 requires integer `version: 1`. Optional `log_level` accepts `debug`,
 `info` (default), `warn` or `error`. Unknown fields, duplicate keys, aliases
 and multiple documents fail validation. Development builds report `dev`.
 
-Run the last command twice. Both runs should report `schema revision 13`.
+Run the last command twice. Both runs should report `schema revision 14`.
 Delete the temporary demo directory after inspecting it. For ordinary use,
 omit the HOME override. The local ledger and migration history reside in
 `~/.local/share/menger/menger.db` on Linux or
@@ -42,6 +42,11 @@ can run a trusted program in a project subdirectory without a shell or agent.
 
 See [Coding agents and execution hooks](docs/agents.md) for Claude Code,
 Gemini CLI and Codex streams, passive tool callbacks and Codex MCP attribution.
+
+See [Direct inference](docs/inference.md) for project grants, call limits,
+OpenAI-compatible Chat Completions and local Ollama. A fresh installation
+has no enabled providers. Existing installations need a backup and `init`
+to upgrade to database revision 14.
 
 Results go to stdout. Structured diagnostics on stderr use fixed operation
 and code values. Exit 0 means success, 2 means invalid usage or configuration,

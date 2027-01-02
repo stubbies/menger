@@ -58,6 +58,7 @@ func StartTool(ctx context.Context, db *sql.DB, p, label, check string) (Ref, er
 }
 
 type startOptions struct {
+	inference           *Reservation
 	component, workload string
 	tool, hooks         bool
 }
@@ -96,6 +97,11 @@ func start(ctx context.Context, db *sql.DB, p, task, label, check, role string, 
 	}
 	if e = startStep(tx, r, role, stamp); e != nil {
 		return r, e
+	}
+	if options.inference != nil {
+		if e = options.inference.reserve(tx, r); e != nil {
+			return r, e
+		}
 	}
 	if options.tool {
 		if e = appendEvent(tx, r.event("tool.invoked", stamp, nil)); e != nil {

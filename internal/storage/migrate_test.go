@@ -356,3 +356,37 @@ func TestSkillUpgrade(t *testing.T) {
 		t.Fatal("changed prior grant or populated registry")
 	}
 }
+
+func TestInferenceUpgrade(t *testing.T) {
+	ctx, home := t.Context(), t.TempDir()
+	db, e := Open(ctx, home)
+	must(t, e)
+	_, e = migrate(ctx, db, scripts[:13])
+	must(t, e)
+	_, e = db.Exec(`INSERT INTO projects VALUES('old','prior','root');
+ INSERT INTO skills VALUES('old','skill','1.0.0','{}')`)
+	must(t, e)
+	if _, e = migrate(ctx, db, append(slices.Clone(scripts[:13]), inferenceSQL+"; BROKEN")); e == nil {
+		t.Fatal("failed upgrade committed")
+	}
+	var n int
+	must(t, db.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name IN ('inference_grants','inference_attempts')").Scan(&n))
+	if n != 0 {
+		t.Fatal("partial inference schema")
+	}
+	for range 2 {
+		rev, e := Migrate(ctx, db)
+		must(t, e)
+		if rev != Revision() {
+			t.Fatal(rev)
+		}
+	}
+	must(t, db.Close())
+	db, e = Existing(ctx, home, true)
+	must(t, e)
+	defer db.Close()
+	must(t, db.QueryRow("SELECT count(*) FROM skills WHERE project='old' AND NOT EXISTS(SELECT 1 FROM inference_grants) AND NOT EXISTS(SELECT 1 FROM inference_attempts)").Scan(&n))
+	if n != 1 {
+		t.Fatal("altered existing project or enabled a provider")
+	}
+}
